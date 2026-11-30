@@ -559,8 +559,12 @@ body[data-skin="night"] .vp-shape.incomplete{background:#262626;color:#8a8a8a;bo
 
 /* 1.0.76 竖版查看面板：整块读本地库存，不再调用详情红狐接口 */
 .vp-wrap{max-width:520px;margin:0 auto}
-.vp-cover{height:212px;border-radius:10px;overflow:hidden;position:relative;background:var(--bg-soft);display:flex;align-items:flex-end}
-.vp-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* 🔴 2026-12-01：竖版详情封面原为「固定 212px 高 + object-fit:cover」——
+   3:4 的贴图首图被压进 212 高的横条里，只露中间一条（同广场卡片的病）。
+   改成按真实比例出框（aspect-ratio 由 JS 用 coverW/H 写内联，缺省 4:3）+ contain：
+   整张首图完整可见，超高图由 max-height 封顶、contain 兜底不切内容。 */
+.vp-cover{height:auto;aspect-ratio:4/3;max-height:min(78vh,720px);border-radius:10px;overflow:hidden;position:relative;background:var(--bg-soft);display:flex;align-items:flex-end}
+.vp-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .vp-cover img:not([src]){display:none}
 .vp-cover-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-3);background:var(--bg-soft)}
 .vp-cover-tag{position:relative;z-index:2;margin:12px;font-size:10px;padding:4px 8px;border-radius:5px;background:rgba(0,0,0,.42);color:#fff}
@@ -3668,7 +3672,12 @@ body[data-skin="acid-dark"] #mod-feed-plaza,body[data-skin="night"] #mod-feed-pl
 #mod-feed-plaza .pv-shot{position:relative;background:var(--pv-panel3);line-height:0;min-height:64px}
 #mod-feed-plaza .pv-ph{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;
   color:var(--pv-ink3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.4}
-#mod-feed-plaza .pv-shot img{width:100%;height:auto;display:block;position:relative}
+/* 🔴 2026-12-01（胜元：首图显示不规范，整张图只剩耳朵/半截文字）：根因是 pvApplyRatio 在
+   「原图比例」模式下写了 object-fit:none —— 浏览器会按图片**原始像素尺寸**绘制再被列宽裁掉，
+   1080 宽的原图塞进 214 的列里 = 放大约 5 倍、只露中间一块。改为 contain：完整等比缩进列宽，
+   不裁不放大；max-height 只是给 1:4 这类超长图封顶（contain 兜底，不会切内容）。 */
+#mod-feed-plaza .pv-shot img{width:100%;height:auto;display:block;position:relative;
+  max-height:520px;object-fit:contain;object-position:center center;background:var(--pv-panel2)}
 #mod-feed-plaza .pv-tag{position:absolute;left:9px;top:9px;height:19px;padding:0 7px;background:var(--pv-tagbg);
   backdrop-filter:blur(6px);border:1px solid var(--pv-aline);border-radius:4px;color:var(--pv-acid-ink);
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;display:inline-flex;align-items:center;
@@ -19033,6 +19042,9 @@ document.addEventListener('click', async function(e){
     const coverHTML=cover
       ? '<img src="/api/feed/img?u='+encodeURIComponent(cover)+'&w=520" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'"><div class="vp-cover-ph" style="display:none">封面暂不可用</div><span class="vp-cover-tag">封面首图 · coverUrl</span>'
       : '<div class="vp-cover-ph">这条没有封面图（文字情报）</div>';
+    /* 2026-12-01：库存带 coverW/H 时按真实比例开出封面框（不留 4:3 默认框），落地前也不跳动。 */
+    const _vcw=Number(x.coverW||0), _vch=Number(x.coverH||0);
+    const _vcar=(_vcw>0&&_vch>0)?(' style="aspect-ratio:auto '+_vcw+'/'+_vch+'"'):'';
     const body=String(x.content||'').replace(/<[^>]*>/g,'').trim();
     const bodyHTML=body
       ? '<div class="vp-body" id="vp-body" style="display:none">'+feedAttr(body)+'</div>'
@@ -19043,7 +19055,7 @@ document.addEventListener('click', async function(e){
       +'<span class="vp-shape" style="background:#eafaf1;color:#0a9b52;border-color:#c8ecd8">📦 本地缓存 · 0 积分</span>'
       +'<button class="feed-lb-x" data-feed-act="lb-close">✕</button></div>'
       +'<div class="vp-wrap">'
-        +'<div class="vp-cover">'+coverHTML+'</div>'
+        +'<div class="vp-cover"'+_vcar+'>'+coverHTML+'</div>'
         +'<div class="vp-ttl">'+ttl+'</div>'
         +'<div class="vp-meta"><span>'+acct+'</span><span>·</span><span>'+pub+'</span>'
           +'<span class="vp-shape">'+trk+'</span>'+orig+shape+'</div>'
@@ -19931,7 +19943,7 @@ document.addEventListener('click', async function(e){
         const thumb=cover
           ? '<img class="bw-thumb-img" src="/api/feed/img?u='+encodeURIComponent(cover)+'&w=360" data-raw="'+feedAttr(cover)+'" referrerpolicy="no-referrer" loading="lazy" alt="" onload="h10ThumbOk(this)" onerror="h10ThumbFail(this)">'
           : '';
-        return '<div class="bw-row" data-h10-act="regen" data-id="'+id+'" title="点封面或卡片空白处 = 参考这张封面重绘贴图同款；「查看全部」看竖版详情、「一键同款」进二创工作台">'
+        return '<div class="bw-row" data-h10-act="detail" data-id="'+id+'" title="点卡片 = 查看详情（竖版大图 + 全文，读本地缓存 0 积分）；「✨ 一键同款」才进二创工作台">'
           +'<div class="bw-thumb"'+(ar?' style="--bw-ar:'+ar+'"':'')+'>'
             +'<span class="bw-idx">'+('0'+(ix+1)).slice(-2)+'</span>'
             +readBadge+ph+thumb
@@ -20065,8 +20077,16 @@ document.addEventListener('click', async function(e){
   function pvApplyRatio(){
     const grid=document.getElementById('pv-grid'); if(!grid) return;
     grid.querySelectorAll('.pv-shot img').forEach(function(i){
-      i.style.height=_pvRatio?'auto':'150px';
-      i.style.objectFit=_pvRatio?'none':'cover';
+      /* 🔴 2026-12-01 修「首图被放大裁切」（胜元实测：双人对比照只剩两只耳朵）：
+         原实现 ratio 模式写 object-fit:none —— 这等于「按原图像素 1:1 铺，超出部分裁掉」，
+         于是 1080 宽的封面在 214 宽的列里被放大 5 倍、只露中间一小块。
+         「原图比例」应该是**等比缩放完整显示**，所以两种模式都走 contain：
+           · 原图比例开：height:auto 按真实宽高比出图，整张图完整可见；
+           · 统一高度关：只把框高锁成 170px，图仍 contain（留白而非切图）。
+         裁剪只发生在「必须裁」的场合，绝不再让浏览器放大裁切。 */
+      i.style.height=_pvRatio?'auto':'170px';
+      i.style.objectFit='contain';
+      i.style.objectPosition='center center';
     });
   }
   function pvCardHTML(x,ix){
@@ -20089,7 +20109,11 @@ document.addEventListener('click', async function(e){
     const _cw=Number(x.coverW||0), _ch=Number(x.coverH||0);
     const _ar=(_cw>0&&_ch>0)?(' style="aspect-ratio:auto '+_cw+'/'+_ch+'"'):'';
     const img=cover?'<img src="/api/feed/img?u='+encodeURIComponent(cover)+'" referrerpolicy="no-referrer" loading="lazy" alt=""'+_ar+' onerror="this.style.display=\'none\'">':'';
-    return '<article class="pv-card" data-h10-act="regen" data-id="'+id+'" title="点封面或卡片空白处 = 参考这张封面重绘贴图同款；「详情」看竖版大图与全文、「一键同款」进二创工作台">'
+    /* 🔴 2026-12-01（胜元：点热点广场的卡片直接跳去了「贴图二创」页，应该是查看详情）：
+       原来整卡 data-h10-act="regen"（点空白处=参考这张封面重绘），一点就跳到二创工作台，
+       用户连这条内容长什么样都没看清就被塞进「参考素材」。改为整卡 = detail（竖版查看详情，
+       读本地库存、0 积分）；要二创只有卡片上的「✨ 一键同款」按钮进（显式选择才跳）。 */
+    return '<article class="pv-card" data-h10-act="detail" data-id="'+id+'" title="点卡片 = 查看详情（竖版大图 + 全文，读本地缓存 0 积分）；「✨ 一键同款」才进二创工作台">'
       +'<div class="pv-shot">'+ph+img
         +'<span class="pv-tag">'+kind+'</span>'+orig+'<span class="pv-seq">'+('0'+(ix+1)).slice(-2)+'</span>'
       +'</div>'
