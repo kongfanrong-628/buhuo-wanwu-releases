@@ -18932,7 +18932,7 @@ document.addEventListener('click', async function(e){
       +(_feedMode==='keyword'?'· ⚠️ 关键词结果通常没有封面图，会显示为文字卡片\n':'')
       +'· 三种方式互斥，一次只抓一种；想多抓请分次进行\n'
       +'· 抓到的内容存入库存，保留 30 天，之后查看免费\n'
-      +(window.__FU_WEB?'· ⚠️ 网页端抓取结果存在本机浏览器（换设备/清缓存会丢）；要永久入库请用桌面端\n':'')
+      +(window.__FU_WEB?'· ✅ 抓取结果写入云端共享库存，所有登录用户都能看到\n':'')
       +'\n继续？';
     if(!window.confirm(tip)) return;
     const btn=document.getElementById('feed-go');
@@ -19672,7 +19672,7 @@ document.addEventListener('click', async function(e){
            切到任一板块都是刚抓回的新数据。 */
         var _h10Mode=b.getAttribute('data-h10-mode')||'all';
         var _h10Name=(_h10Mode==='original')?'原创爆款':'10W+ 总榜';
-        if(!window.confirm('抓取「'+_h10Name+'」：整体只扣 5 积分，结果存入库存保留 30 天。继续？')) return;
+        if(!window.confirm('抓取「'+_h10Name+'」：整体只扣 5 积分。结果写入云端共享库存，所有登录用户都能看到。继续？')) return;
         const _ph=document.getElementById('h10-progress');
         window.feedProgress(_ph,true,'正在提交抓取任务…',6);
         apiPost('/api/feed/refresh-async',{mode:_h10Mode},{timeout:20000}).then(function(j){
@@ -20223,7 +20223,7 @@ document.addEventListener('click', async function(e){
                   keyword: '关键词「' + kw + '」' }[mode] || mode;
     if (!window.confirm('本次按【' + label + '】抓取，扣 5 积分。\n\n'
       + '· 榜单 T+1：每日 18:30 后才出昨日数据，之前查到会是空的\n'
-      + '· 网页端抓取结果存在本机浏览器（换设备/清缓存会丢）；要永久入库请用桌面端\n\n继续？')) return;
+      + '· 结果写入云端共享库存，所有登录用户都能看到\n\n继续？')) return;
     var btn = document.getElementById('pv-grab');
     var tipEl = document.getElementById('pv-ptip');
     function tip(s) { if (tipEl) tipEl.textContent = s; }

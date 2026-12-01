@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT") or 8899)
 # 部署版本指纹：写进 /api/health，用来确认线上跑的到底是哪一版代码。
 # 2026-11-09 加：改了 Origin 却仍报 401，必须能分清「没部署成功」和「部署了但没修好」。
-BUILD_ID = "2026-11-27-web-login"
+BUILD_ID = "2026-12-01-cloud-contribute"
 
 # 抓取模块单独放一层：它 import 失败也不该拖累整站
 sys.path.insert(0, os.path.join(ROOT, "fetcher"))
@@ -754,6 +754,249 @@ def _cloud_rpc_anon(fn, payload, timeout=15):
         return {"ok": False, "error": "rpc_error", "message": str(e)[:120]}
 
 
+# ---------------------------------------------------------------- 网页端热点贡献（2026-12-01）
+# 胜元 2026-12-01 拍板：「抓完直接写云端库存（所有登录用户共享）」。
+#
+# 🔴 为什么不直接写云端 hotspot_item（这是查过契约后的判断，不是偷懒）：
+#   · docs/web/01_热点同步接口契约.md：hotspot_publish 是主理人专属
+#     SECURITY DEFINER RPC，`403 FORBIDDEN 非主理人`；authenticated 对
+#     hotspot_item 是「只读、零写策略」，普通登录用户根本写不进去；
+#   · 服务器没有、也不该存主理人 token —— 本文件 444 行写着
+#     「绝不使用 service_role / anon 提权」，塞长期凭据等于自毁门禁；
+#   · 云端 hotspot_publish 的 INSERT 还漏了 form / track / data_date 三列，
+#     就算写进去，别人看到的也是未分类条目。
+# 所以：贡献数据落在服务器本地共享库存，由 /api/hotspot/sync/pull 统一
+# 合并给所有登录用户。零数据库改动、零提权、可一键关、可审计（_by/_at）。
+# 目录名以下划线开头 → _safe_path 第 889 行天然不对外发，匿名下载不到。
+#
+# 已知边界（如实记录，不夸大）：_jwt_uid 只解 payload 不验签，伪造 token
+# 理论上能灌本地条目；损害被「字段白名单 + 单批 200 + 每人每小时 20 次 +
+# 总量 5000 + 已有条目只补空不覆盖」压到最小，且碰不到云端主库与积分。
+# 要彻底堵死，后续在此接一次云端只读验票（state/whoami）即可。
+
+CONTRIB_ENABLED = (os.environ.get("HOTSPOT_CONTRIBUTE") or "1").strip() != "0"
+CONTRIB_DIR = os.path.join(ROOT, "_contrib")
+CONTRIB_FILE = os.path.join(CONTRIB_DIR, "hotspot.json")
+CONTRIB_MAX_ITEMS = 5000
+CONTRIB_BATCH_MAX = 200
+CONTRIB_RATE_MAX = 20
+_CONTRIB_LOCK = threading.RLock()
+_CONTRIB_RATE = {}
+
+# 契约字段白名单（与 tools/sync_hotspot.py::FIELD_MAP 同构），其余一律丢弃
+CONTRIB_STR = {
+    "item_id": 64, "ori_url": 1000, "title": 300, "summary": 1000,
+    "content": 4000, "cover_url": 1000, "thumbnail": 1000,
+    "track": 40, "user_name": 80, "public_time": 40, "data_date": 20,
+    "form": 20, "source": 40,
+}
+CONTRIB_INT = ("clicks_count", "share_count", "like_count",
+               "comment_count", "watch_count")
+
+
+def _contrib_num(v):
+    """「10w+」/「1.2w」/「2903」→ int，和桌面端 _num 同口径。"""
+    s = str(v if v is not None else "").strip().lower().replace(",", "")
+    if not s:
+        return 0
+    mult = 1
+    if s.endswith("w+"):
+        mult, s = 10000, s[:-2]
+    elif s.endswith("w"):
+        mult, s = 10000, s[:-1]
+    elif s.endswith("+"):
+        s = s[:-1]
+    try:
+        return int(float(s) * mult)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _contrib_bool(v):
+    if isinstance(v, bool):
+        return v
+    return str(v or "").strip().lower() in ("1", "true", "yes", "y", "是")
+
+
+def _contrib_clean(raw):
+    """单条清洗：白名单 + 截断 + 类型收敛 + form 兜底。不合规返回 None。"""
+    if not isinstance(raw, dict):
+        return None
+    url = str(raw.get("ori_url") or "").strip()
+    if not (url.startswith("http://") or url.startswith("https://")):
+        return None
+    title = str(raw.get("title") or "").strip()
+    if not title:
+        return None
+    out = {}
+    for k, lim in CONTRIB_STR.items():
+        v = raw.get(k)
+        if v is None or v == "":
+            continue
+        out[k] = str(v)[:lim]
+    for k in CONTRIB_INT:
+        if raw.get(k) not in (None, ""):
+            out[k] = _contrib_num(raw.get(k))
+    if raw.get("form_confidence") not in (None, ""):
+        try:
+            out["form_confidence"] = float(raw.get("form_confidence"))
+        except (TypeError, ValueError):
+            pass
+    if raw.get("form_conflict") not in (None, ""):
+        out["form_conflict"] = _contrib_bool(raw.get("form_conflict"))
+    out["ori_url"] = url[:CONTRIB_STR["ori_url"]]
+    out["title"] = title[:CONTRIB_STR["title"]]
+    if not out.get("item_id"):
+        import hashlib
+        out["item_id"] = hashlib.md5(url.encode("utf-8")).hexdigest()[:12]
+    # form 兜底：云端 RPC 不写 form 列，条目进来后别人看到会全变 unknown。
+    # 这里按正文长度给个低置信标签（≥1000 长文 / ≤800 贴图 / 其余 unknown），
+    # 前端 feedFormOf 有尺寸时会用首图规格硬判覆盖它，不会打架。
+    if not out.get("form"):
+        body = str(out.get("content") or "").replace(" ", "").replace("\n", "")
+        n = len(body)
+        out["form"] = "article" if n >= 1000 else ("sticker" if n <= 800 else "unknown")
+        out["form_confidence"] = 0.3
+    return out
+
+
+def _contrib_rate_ok(uid):
+    now = time.time()
+    with _CONTRIB_LOCK:
+        arr = [t for t in _CONTRIB_RATE.get(uid, []) if now - t < 3600]
+        if len(arr) >= CONTRIB_RATE_MAX:
+            _CONTRIB_RATE[uid] = arr
+            return False
+        arr.append(now)
+        _CONTRIB_RATE[uid] = arr
+        return True
+
+
+def _contrib_load():
+    try:
+        with open(CONTRIB_FILE, "r", encoding="utf-8") as f:
+            j = json.load(f)
+        if isinstance(j, dict) and isinstance(j.get("items"), dict):
+            return j
+    except Exception:
+        pass
+    return {"version": 0, "items": {}}
+
+
+def _contrib_save(j):
+    os.makedirs(CONTRIB_DIR, exist_ok=True)
+    tmp = CONTRIB_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(j, f, ensure_ascii=False)
+    os.replace(tmp, CONTRIB_FILE)
+
+
+def _contrib_submit(body, tok):
+    """登录用户把自抓条目写进共享库存。返回给前端的 dict 一律 {ok:...}。"""
+    if not CONTRIB_ENABLED:
+        return {"ok": False, "error": "DISABLED", "http": 503,
+                "message": "共享库存写入已关闭"}
+    uid = _jwt_uid(tok)
+    if not uid:
+        return {"ok": False, "error": "NOT_SIGNED_IN", "http": 401,
+                "message": "请先登录会员账号，再写入共享库存"}
+    if not _contrib_rate_ok(uid):
+        return {"ok": False, "error": "RATE_LIMITED", "http": 429,
+                "message": "写入太频繁，请一小时后再试"}
+    items = (body or {}).get("items")
+    if not isinstance(items, list):
+        return {"ok": False, "error": "BAD_ITEMS", "http": 400,
+                "message": "items 必须是数组"}
+    cleaned, seen = [], {}
+    for raw in items[:CONTRIB_BATCH_MAX]:
+        it = _contrib_clean(raw)
+        if not it or seen.get(it["item_id"]):
+            continue
+        seen[it["item_id"]] = 1
+        cleaned.append(it)
+    if not cleaned:
+        return {"ok": False, "error": "EMPTY", "http": 400,
+                "message": "没有可用的条目（需要标题和原文链接）"}
+
+    with _CONTRIB_LOCK:
+        j = _contrib_load()
+        now = int(time.time())
+        added = updated = duplicate = 0
+        for it in cleaned:
+            iid = it["item_id"]
+            old = j["items"].get(iid)
+            if old:
+                # 🔴 已有条目只补空字段，绝不覆盖别人的标题/正文/封面，
+                #    否则任何用户都能用同 item_id 篡改共享库存。
+                merged = False
+                for k, v in it.items():
+                    if k.startswith("_") or v in (None, "", 0):
+                        continue
+                    if not old.get(k):
+                        old[k] = v
+                        merged = True
+                if merged:
+                    updated += 1
+                else:
+                    duplicate += 1
+            else:
+                it["_by"] = uid
+                it["_at"] = now
+                j["items"][iid] = it
+                added += 1
+        if len(j["items"]) > CONTRIB_MAX_ITEMS:
+            kept = sorted(j["items"].items(),
+                          key=lambda kv: kv[1].get("_at") or 0,
+                          reverse=True)[:CONTRIB_MAX_ITEMS]
+            j["items"] = dict(kept)
+        j["version"] = int(j.get("version") or 0) + 1
+        j["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(now))
+        try:
+            _contrib_save(j)
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": "WRITE_FAILED", "http": 500,
+                    "message": "%s: %s" % (type(e).__name__, str(e)[:120])}
+        total = len(j["items"])
+        ver = j["version"]
+    return {"ok": True, "shared": True, "added": added, "updated": updated,
+            "duplicate": duplicate, "total": total, "version": ver}
+
+
+def _contrib_rows():
+    """转成 /api/hotspot/sync/pull 的同构行（snake_case），剥掉内部字段。"""
+    if not CONTRIB_ENABLED:
+        return []
+    j = _contrib_load()
+    out = []
+    for iid, it in j["items"].items():
+        row = {k: v for k, v in it.items() if not k.startswith("_")}
+        row["item_id"] = iid
+        row["server_version"] = 0
+        row["source"] = "contrib"
+        out.append(row)
+    out.sort(key=lambda r: str(r.get("data_date") or ""), reverse=True)
+    return out
+
+
+def _contrib_merge(base, params):
+    """只合并到首页（since=0）。has_more 分页时不重复追加，避免同一条出现多次。"""
+    if not CONTRIB_ENABLED or not isinstance(base, dict) or not base.get("ok"):
+        return base
+    try:
+        since = int(str((params or {}).get("since") or "0"))
+    except (TypeError, ValueError):
+        since = 0
+    if since > 0:
+        return base
+    rows = _contrib_rows()
+    if not rows:
+        return base
+    out = dict(base)
+    out["items"] = list(base.get("items") or []) + rows
+    out["contributed"] = len(rows)
+    return out
+
+
 def _jwt_uid(token):
     """从 JWT payload 取 sub（不验签）。
 
@@ -1050,8 +1293,12 @@ class Handler(SimpleHTTPRequestHandler):
         if path in ("/api/hotspot/sync/pull", "/api/hotspot/sync/state"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             params = {k: (v[0] if v else "") for k, v in q.items()}
-            self._api_call(lambda: self._do_hotspot(
-                "state" if path.endswith("/state") else "pull", params, self))
+            if path.endswith("/state"):
+                self._api_call(lambda: self._do_hotspot("state", params, self))
+            else:
+                # 2026-12-01：把站内抓取贡献的共享条目并进首页，所有登录用户可见
+                self._api_call(lambda: _contrib_merge(
+                    self._do_hotspot("pull", params, self), params))
             return
         # BYOK 列出 Key（GET；save/delete 走 POST）
         if path == "/api/byok/list":
@@ -1161,6 +1408,16 @@ class Handler(SimpleHTTPRequestHandler):
             auth = (self.headers.get("Authorization") or "").strip()
             tok = utok or (auth[7:].strip() if auth[:7].lower() == "bearer " else "")
             self._api_call(lambda: self._do_hotspot("publish", b, self, tok))
+            return
+        # 2026-12-01 胜元拍板：网页端抓完直接写共享库存（所有登录用户可见）。
+        # 与 publish 分开：publish 是主理人专属且 _check_admin 有已知 bug，
+        # 这里走自己的门禁，互不干扰。
+        if path == "/api/hotspot/sync/contribute":
+            b = self._body()
+            utok = (self.headers.get("x-user-token") or "").strip()
+            auth = (self.headers.get("Authorization") or "").strip()
+            tok = utok or (auth[7:].strip() if auth[:7].lower() == "bearer " else "")
+            self._api_call(lambda: _contrib_submit(b, tok))
             return
         # ------------------------------------------------ 网页端登录（2026-11-27）
         # 自有域名（知识不惑.cn）下浏览器直连云端 signin 会被 Origin 白名单拒：

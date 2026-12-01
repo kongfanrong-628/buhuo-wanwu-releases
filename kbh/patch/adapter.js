@@ -365,6 +365,59 @@
     wfSave(out);
     return { added: added, duplicate: Math.max(0, (items || []).length - added) };
   }
+  /* ══════════════════════════════════════════════════════════════════════
+     2026-12-01 胜元拍板：「抓完直接写云端库存（所有登录用户共享）」。
+     服务端走 /api/hotspot/sync/contribute（登录门禁 + 字段白名单 + 限流），
+     结果落在网页服务器共享库存，由 /api/hotspot/sync/pull 合并给所有登录用户。
+     本地 localStorage 不撤：云端写入失败时降级用，且抓的人自己立刻能看到。
+     契约字段是 snake_case（tools/sync_hotspot.py::FIELD_MAP），这里做转换。
+     ══════════════════════════════════════════════════════════════════════ */
+  var WF_PAYLOAD_MAP = [
+    ["item_id", "id"], ["ori_url", "oriUrl"], ["title", "title"],
+    ["summary", "summary"], ["content", "content"],
+    ["cover_url", "coverUrl"], ["thumbnail", "thumbnail"],
+    ["track", "track"], ["form", "form"],
+    ["form_confidence", "formConfidence"], ["form_conflict", "formConflict"],
+    ["clicks_count", "clicksCount"], ["share_count", "shareCount"],
+    ["like_count", "likeCount"], ["comment_count", "commentCount"],
+    ["watch_count", "watchCount"], ["user_name", "userName"],
+    ["public_time", "publicTime"], ["data_date", "dataDate"]
+  ];
+  function wfToPayload(items) {
+    var out = [], i, k, src, v, row;
+    for (i = 0; i < (items || []).length; i++) {
+      src = items[i] || {};
+      if (!wfHttp(src.oriUrl) || !String(src.title || "").trim()) continue;
+      row = {};
+      for (k = 0; k < WF_PAYLOAD_MAP.length; k++) {
+        v = src[WF_PAYLOAD_MAP[k][1]];
+        if (v === undefined || v === null || v === "") continue;
+        row[WF_PAYLOAD_MAP[k][0]] = v;
+      }
+      if (!row.item_id) row.item_id = wfItemId(String(src.oriUrl));
+      out.push(row);
+    }
+    return out;
+  }
+  function wfContribute(items) {
+    var tok = window.__wbToken();
+    if (!tok) {
+      return Promise.resolve({ ok: false, error: "NOT_SIGNED_IN",
+        message: "未登录，结果只保留在本机浏览器" });
+    }
+    var payload = wfToPayload(items);
+    if (!payload.length) return Promise.resolve({ ok: false, error: "EMPTY" });
+    return _wfNativeFetch("/api/hotspot/sync/contribute", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-user-token": tok },
+      body: JSON.stringify({ items: payload })
+    }).then(function (r) { return r.json(); })
+      .catch(function (e) {
+        return { ok: false, error: "network",
+                 message: "共享库存连不上（" + String((e && e.message) || e) + "）" };
+      });
+  }
+
   /* 云端库存 + 本机抓取结果合并：前端只认一个库，两边都喂进去 */
   function wfLibraryWithExtra(pulled) {
     var extra = wfLoad();
@@ -402,9 +455,8 @@
                   + String((r && r.error) || "抓取失败");
         return;
       }
-      job.pct = 86; job.stage = "写入本机库存…";
+      job.pct = 86; job.stage = "写入共享库存…";
       var m = wfAdd(r.items || []);
-      job.state = "done"; job.pct = 100; job.stage = "完成";
       job.count = (r.items || []).length;
       job.added = m.added; job.duplicate = m.duplicate;
       job.notice = String(r.notice || "");
@@ -412,10 +464,32 @@
         job.notice += (job.notice ? "；" : "")
           + "这批条目浏览器里已经有了（榜单 T+1，明天 18:30 后再抓才有新的）";
       }
-      if (!r.empty && m.added > 0) {
-        job.notice += (job.notice ? "；" : "")
-          + "结果存在本机浏览器（换设备/清缓存会丢），要永久入库请用桌面端再抓一次";
+      function finish(msg) {
+        job.state = "done"; job.pct = 100; job.stage = "完成";
+        if (msg) job.notice += (job.notice ? "；" : "") + msg;
       }
+      if (r.empty || !r.items || !r.items.length) {
+        finish(""); return;   // 空榜不写库，也不误报「已共享」
+      }
+      /* 本地已落一份（抓取者立刻可见），再异步写共享库存，所有登录用户可见 */
+      return wfContribute(r.items).then(function (c) {
+        if (c && c.ok) {
+          job.cloudOk = true;
+          job.cloudAdded = c.added || 0;
+          job.cloudUpdated = c.updated || 0;
+          job.cloudDuplicate = c.duplicate || 0;
+          var n = (c.added || 0) + (c.updated || 0);
+          finish("✅ 已写入云端共享库存" + (n ? "（新增 " + c.added + " / 补充 " + c.updated + " 条）" : "")
+                 + "，所有登录用户可见");
+          /* 清缓存：下次读 /api/feed/library 会重新 pull，把共享条目拉回来 */
+          _HOTSPOT_CACHE = { at: 0, items: null };
+        } else {
+          job.cloudOk = false;
+          job.cloudError = String((c && (c.message || c.error)) || "未知原因");
+          finish("⚠️ 云端共享写入失败（" + job.cloudError
+                 + "），结果仍保留在本机浏览器，换设备/清缓存会丢");
+        }
+      });
     }).catch(function (e) {
       job.state = "error"; job.pct = 100; job.stage = "抓取失败";
       job.error = String((e && e.message) || e);
@@ -427,7 +501,9 @@
     if (!j || !jid || jid !== j.id) return { success: false, error: "任务不存在或已过期" };
     return { success: true, id: j.id, state: j.state, pct: j.pct, stage: j.stage,
              count: j.count, error: j.error, added: j.added, duplicate: j.duplicate,
-             notice: j.notice };
+             notice: j.notice, cloudOk: j.cloudOk, cloudAdded: j.cloudAdded,
+             cloudUpdated: j.cloudUpdated, cloudDuplicate: j.cloudDuplicate,
+             cloudError: j.cloudError };
   }
 
   function stubFor(path) {
@@ -501,12 +577,56 @@
     return String(Math.round(n));
   }
 
+  /* 🔴 2026-12-01 共享后的分类兜底：
+     云端 hotspot_item 没有 coverW/coverH 列，hotspot_publish 的 INSERT 又漏写
+     form/track/data_date —— 别人看到共享条目时「首图规格硬判」拿不到尺寸。
+     两道补救：① 服务端写入时按正文长度补 form（低置信），这里再兜一次；
+     ② 前端后台量一次封面真实像素并按 oriUrl 缓存，之后 feedFormOf 就能用
+        2.25~2.45 的规格硬判覆盖字数兜底，长文/贴图不会再互串。 */
+  var WF_DIM_KEY = "wb_feed_dims_v2";
+  var _WF_DIMS = {};
+  try { _WF_DIMS = JSON.parse(localStorage.getItem(WF_DIM_KEY) || "{}") || {}; }
+  catch (e) { _WF_DIMS = {}; }
+  function wfDimSave() {
+    try { localStorage.setItem(WF_DIM_KEY, JSON.stringify(_WF_DIMS)); } catch (e) {}
+  }
+  function wfFallbackForm(r) {
+    var f = String((r && r.form) || "").trim();
+    if (f === "article" || f === "sticker" || f === "comic") return f;
+    var body = String((r && r.content) || "").replace(/\s/g, "");
+    var n = body.length;
+    return n >= 1000 ? "article" : (n <= 800 ? "sticker" : "unknown");
+  }
+  function wfProbeDims(rows) {
+    var n = 0, i, r, u;
+    for (i = 0; i < (rows || []).length && n < 60; i++) {
+      r = rows[i] || {};
+      u = String(r.ori_url || "");
+      if (!u || !r.cover_url || _WF_DIMS[u]) continue;
+      (function (url, cu) {
+        var img = new Image();
+        img.onload = function () {
+          _WF_DIMS[url] = { w: img.naturalWidth || 0, h: img.naturalHeight || 0 };
+          wfDimSave();
+          _HOTSPOT_CACHE = { at: 0, items: null };
+        };
+        img.onerror = function () {
+          _WF_DIMS[url] = { w: 0, h: 0 };  // 记下来，避免每次刷新重试同一张坏图
+          wfDimSave();
+        };
+        img.src = "/api/img?u=" + encodeURIComponent(cu);
+      })(u, r.cover_url);
+      n++;
+    }
+  }
   function hpRow(r) {
+    var d = _WF_DIMS[r.ori_url] || {};
     return {
       id: r.item_id, oriUrl: r.ori_url, title: r.title, summary: r.summary,
       content: r.content, coverUrl: r.cover_url, thumbnail: r.thumbnail,
-      track: r.track, form: r.form,
+      track: r.track, form: wfFallbackForm(r),
       formConfidence: r.form_confidence, formConflict: r.form_conflict,
+      coverW: d.w || 0, coverH: d.h || 0,
       clicksCount: hpCount(r.clicks_count), shareCount: hpCount(r.share_count),
       likeCount: hpCount(r.like_count), commentCount: hpCount(r.comment_count),
       watchCount: hpCount(r.watch_count),
@@ -529,6 +649,7 @@
         .then(function (r) { return r.json(); })
         .then(function (j) {
           var rows = (j && j.items) || [];
+          wfProbeDims(rows);          // 后台补封面真实像素，供 feedFormOf 规格硬判
           for (var i = 0; i < rows.length; i++) out.push(hpRow(rows[i]));
           var sv = Number(j && j.server_version) || 0;
           if (!j || !j.has_more || !rows.length || sv <= since) return out;
