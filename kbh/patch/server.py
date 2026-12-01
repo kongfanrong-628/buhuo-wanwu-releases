@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT") or 8899)
 # 部署版本指纹：写进 /api/health，用来确认线上跑的到底是哪一版代码。
 # 2026-11-09 加：改了 Origin 却仍报 401，必须能分清「没部署成功」和「部署了但没修好」。
-BUILD_ID = "2026-12-01-local-fetch"
+BUILD_ID = "2026-12-01-public-anon"
 
 # 抓取模块单独放一层：它 import 失败也不该拖累整站
 sys.path.insert(0, os.path.join(ROOT, "fetcher"))
@@ -1000,6 +1000,131 @@ def _contrib_merge(base, params):
     return out
 
 
+# ---------------------------------------------------------------- 公域匿名只读（__WEB_FIX_1201F__）
+# 胜元 2026-12-01 23:17 拍板：公域（开发者用发卡工具抓取、同步到云端 hotspot_item
+# 的库存）对「所有登录用户 + 未登录访客」都可见。
+#
+# 🔴 刻意不做的三件事（安全边界，别改回去）：
+#   · 不给匿名 token、不用 service_role、不改云端 RLS —— 匿名访客零写权限；
+#   · 不代匿名访客调云端 RPC（hotspot_pull 是 authenticated 专属，实测匿名 401
+#     UNAUTHORIZED），所以匿名数据只来自服务器本地文件，不是云端代读；
+#   · 不把用户自抓数据（localStorage / _contrib）写进镜像 —— _public_absorb
+#     只吸收云端 pull 的原始行，且在 _contrib_merge 之前调用。
+# 做法：任一登录用户成功 pull 云端主库时，把返回的公域行按契约白名单投影成
+# 服务器本地只读快照；匿名端点优先读快照，冷启动回退随包 static/feed_public.json。
+# 开发者每次同步后，只要有任一登录用户浏览一次，匿名视图即自动跟上；
+# 静态基线只是「还没人登录过」时的兜底，前端另有 100 条历史 seed 恒在。
+PUBLIC_DIR = os.path.join(ROOT, "_public")
+PUBLIC_SNAPSHOT = os.path.join(PUBLIC_DIR, "hotspot.json")
+PUBLIC_BASELINE = os.path.join(ROOT, "static", "feed_public.json")
+PUBLIC_MAX_ITEMS = 1000
+PUBLIC_STR = {
+    "item_id": 64, "ori_url": 1000, "title": 300, "summary": 1000,
+    "content": 4000, "cover_url": 1000, "thumbnail": 1000,
+    "track": 40, "user_name": 80, "public_time": 40, "data_date": 20,
+    "form": 20, "form_confidence": 20, "form_conflict": 20,
+}
+PUBLIC_INT = ("clicks_count", "share_count", "like_count",
+              "comment_count", "watch_count")
+_PUBLIC_LOCK = threading.RLock()
+
+
+def _public_clean(row):
+    """单条投影：契约白名单 + 截断 + 类型收敛。违规返回 None。"""
+    if not isinstance(row, dict):
+        return None
+    u = str(row.get("ori_url") or "").strip()
+    t = str(row.get("title") or "").strip()
+    if not (u.startswith("http://") or u.startswith("https://")) or not t:
+        return None
+    out = {}
+    for k, lim in PUBLIC_STR.items():
+        v = row.get(k)
+        out[k] = ("" if v is None else str(v))[:lim]
+    for k in PUBLIC_INT:
+        # 复用 _contrib_num：「10w+」/「1.2w」/「2903」同口径，别写第二套解析
+        out[k] = _contrib_num(row.get(k))
+    out["server_version"] = 0
+    out["source"] = "公域同步"
+    return out
+
+
+def _public_absorb(base, params=None):
+    """旁路：把云端 pull 的原始公域行吸收进只读快照。失败绝不影响主链路。
+
+    ⚠️ 必须在 _contrib_merge 之前调用 —— 否则贡献条目会被误当成公域。
+    """
+    try:
+        if not isinstance(base, dict) or not base.get("ok"):
+            return base
+        rows = base.get("items") or []
+        if not rows:
+            return base
+        with _PUBLIC_LOCK:
+            try:
+                with open(PUBLIC_SNAPSHOT, "r", encoding="utf-8") as f:
+                    j = json.load(f)
+                if not isinstance(j, dict):
+                    j = {}
+            except Exception:
+                j = {}
+            store = j.get("items") if isinstance(j.get("items"), dict) else {}
+            for r in rows:
+                c = _public_clean(r)
+                if c:
+                    store[c["item_id"] or c["ori_url"]] = c
+            if len(store) > PUBLIC_MAX_ITEMS:
+                kept = sorted(store.items(),
+                              key=lambda kv: str(kv[1].get("data_date") or ""),
+                              reverse=True)[:PUBLIC_MAX_ITEMS]
+                store = dict(kept)
+            out = {"version": int(j.get("version") or 0) + 1,
+                   "updated_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
+                   "items": store}
+            os.makedirs(PUBLIC_DIR, exist_ok=True)
+            tmp = PUBLIC_SNAPSHOT + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(out, f, ensure_ascii=False)
+            os.replace(tmp, PUBLIC_SNAPSHOT)
+    except Exception:
+        pass
+    return base
+
+
+def _public_payload():
+    """GET /api/hotspot/public：无需 token 的只读公域视图。
+
+    顺序：服务端镜像 → 随包基线 → 空（前端三源恒并仍有 100 条历史 seed 兜底）。
+    输出里只有契约公域字段，没有 uid / token / _by / _at / 本机抓取内容。
+    """
+    try:
+        with _PUBLIC_LOCK:
+            with open(PUBLIC_SNAPSHOT, "r", encoding="utf-8") as f:
+                j = json.load(f)
+        store = j.get("items") if isinstance(j, dict) else None
+        if isinstance(store, dict) and store:
+            rows = sorted(store.values(),
+                          key=lambda r: str(r.get("data_date") or ""), reverse=True)
+            return {"ok": True, "public": True, "from": "snapshot",
+                    "items": rows, "has_more": False,
+                    "server_version": int((j or {}).get("version") or 0),
+                    "total": len(rows)}
+    except Exception:
+        pass
+    try:
+        with open(PUBLIC_BASELINE, "r", encoding="utf-8") as f:
+            b = json.load(f)
+        if isinstance(b, dict) and b.get("items"):
+            return {"ok": True, "public": True, "from": "baseline",
+                    "items": b["items"], "has_more": False,
+                    "server_version": 0, "total": len(b["items"])}
+    except Exception:
+        pass
+    return {"ok": True, "public": True, "from": "empty",
+            "items": [], "has_more": False, "server_version": 0,
+            "message": "公域库存尚未同步"}
+
+
 def _jwt_uid(token):
     """从 JWT payload 取 sub（不验签）。
 
@@ -1293,15 +1418,21 @@ class Handler(SimpleHTTPRequestHandler):
             #   数据从桌面端 list_templates() 导出成静态 JSON，封面 URL 已改写为 /api/tpl-img 代理。
             self._api_call(lambda: self._do_sticker_templates())
             return
+        # __WEB_FIX_1201F__ 公域匿名只读：不验 token、不代读云端、只吐本地公域快照
+        if path == "/api/hotspot/public":
+            self._api_call(lambda: _public_payload())
+            return
         if path in ("/api/hotspot/sync/pull", "/api/hotspot/sync/state"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             params = {k: (v[0] if v else "") for k, v in q.items()}
             if path.endswith("/state"):
                 self._api_call(lambda: self._do_hotspot("state", params, self))
             else:
-                # 2026-12-01：把站内抓取贡献的共享条目并进首页，所有登录用户可见
+                # 顺序有讲究：先 absorb 云端原始行（公域镜像）→ 再 merge 贡献条目。
+                # 反过来会把贡献数据误写进人人可见的公域镜像。
                 self._api_call(lambda: _contrib_merge(
-                    self._do_hotspot("pull", params, self), params))
+                    _public_absorb(self._do_hotspot("pull", params, self), params),
+                    params))
             return
         # BYOK 列出 Key（GET；save/delete 走 POST）
         if path == "/api/byok/list":

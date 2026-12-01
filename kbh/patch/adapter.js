@@ -539,7 +539,7 @@
   // 网页端改成读云端 hotspot_item：/api/hotspot/sync/pull（RLS authenticated），
   // 字段从 snake_case 转回桌面端 camelCase，前端渲染逻辑一行都不用改。
   // 这样「本地抓取 → 云端 → 网页端」才真正闭环。
-  var _HOTSPOT_CACHE = { at: 0, items: null };
+  var _HOTSPOT_CACHE = { at: 0, items: null, auth: null };
 
   function hpCount(n) {
     // 云端列是 int，桌面端显示的是 "10w+"，转回去才有原有观感
@@ -583,7 +583,7 @@
         img.onload = function () {
           _WF_DIMS[url] = { w: img.naturalWidth || 0, h: img.naturalHeight || 0 };
           wfDimSave();
-          _HOTSPOT_CACHE = { at: 0, items: null };
+          _HOTSPOT_CACHE = { at: 0, items: null, auth: null };
         };
         img.onerror = function () {
           _WF_DIMS[url] = { w: 0, h: 0 };  // 记下来，避免每次刷新重试同一张坏图
@@ -612,20 +612,44 @@
     };
   }
 
+  /* 公域匿名只读（__WEB_FIX_1201F__）：胜元 2026-12-01 23:17 拍板
+     「公域对**所有登录用户 + 未登录访客**都可见」。
+     未登录不再 return []，改拉 /api/hotspot/public（服务端本地公域镜像，
+     零 token、零提权、零云端代读）；登录后仍走 authenticated pull，
+     一旦 token 过期/被拒，自动降级到同一个匿名端点，绝不返回空白。 */
+  function pullPublic() {
+    return _fetch("/api/hotspot/public?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var rows = (j && j.items) || [];
+        if (rows.length) wfProbeDims(rows);
+        var out = [];
+        for (var i = 0; i < rows.length; i++) out.push(hpRow(rows[i]));
+        return out;
+      })
+      .catch(function () { return []; });
+  }
+
   function pullHotspots(force) {
-    if (!force && _HOTSPOT_CACHE.items && Date.now() - _HOTSPOT_CACHE.at < 60000) {
+    var tok = window.__wbToken();
+    var auth = tok ? 1 : 0;
+    /* 缓存按登录态分区：登录/退出后必须重取，否则会拿另一态的结果
+       （旧缓存只判 items + 60s，切账号时会串）。 */
+    if (!force && _HOTSPOT_CACHE.items && _HOTSPOT_CACHE.auth === auth
+        && Date.now() - _HOTSPOT_CACHE.at < 60000) {
       return Promise.resolve(_HOTSPOT_CACHE.items);
     }
-    var tok = window.__wbToken();
-    /* 2026-12-01：没登录不硬拉云端主库（RLS authenticated），返回空即可。
-       ⚠️ 这不是「切换数据源」——前端三源恒并，未登录照样看得到静态公域历史库存，
-       登录后只是**多出**云端同步的公域条目，历史不会消失。 */
-    if (!tok) return Promise.resolve([]);
+    if (!auth) {
+      return pullPublic().then(function (items) {
+        _HOTSPOT_CACHE = { at: Date.now(), items: items, auth: 0 };
+        return items;
+      });
+    }
     var out = [], since = 0, guard = 0;
     function next() {
       if (guard++ > 40) return Promise.resolve(out);
       var q = "/api/hotspot/sync/pull?since=" + since + "&limit=1000";
-      return _fetch(q, { headers: { "x-user-token": tok } })
+      return _fetch(q, { headers: { "x-user-token": tok }, cache: "no-store" })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           var rows = (j && j.items) || [];
@@ -639,11 +663,20 @@
         .catch(function () { return out; });
     }
     return next().then(function (items) {
-      _HOTSPOT_CACHE = { at: Date.now(), items: items };
-      return items;
+      /* 登录态但云端没给数据（token 过期 / RLS 拒绝 / 网络断）→ 降级公域匿名视图，
+         保证「登录不该比不登录看得更少」。 */
+      if (items && items.length) {
+        _HOTSPOT_CACHE = { at: Date.now(), items: items, auth: 1 };
+        return items;
+      }
+      return pullPublic().then(function (pub) {
+        _HOTSPOT_CACHE = { at: Date.now(), items: pub, auth: 1 };
+        return pub;
+      });
     });
   }
   window.__wbHotspots = pullHotspots;
+  window.__wbPublicHotspots = pullPublic;
 
   // ---------- 包装 fetch ----------
   var _fetch = window.fetch.bind(window);
