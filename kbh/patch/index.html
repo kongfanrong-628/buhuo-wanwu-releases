@@ -3802,24 +3802,26 @@ body[data-skin="night"] .bw-tag{background:#253038}
 @media(max-width:1000px){.bw-list{column-count:var(--h10-cols,3)}}
 @media(max-width:680px){.bw-list{column-count:var(--h10-cols,2)}}
 
-/* __WEB_FIX_1201D__ 贴图热点广场：与长文 v4 同一套视觉语言（hero + deck + chip） */
-#sticker-plaza{--sp-acid:#c8ff3d;--sp-ink:#e9eee6;--sp-ink2:#8b9689;--sp-line:rgba(255,255,255,.12)}
+/* __WEB_FIX_1201D__ 贴图热点广场：与长文 v4 同一套视觉语言（hero + deck + chip）
+   🔴 12-01 真浏览器复验：第一版写死深色配色，浅色皮肤下标题/统计几乎看不见。
+   这里全部改用全局主题变量，深浅两套皮肤自动适配。 */
+#sticker-plaza{--sp-line:var(--border-light)}
 #sticker-plaza .sp-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:6px 2px 14px;border-bottom:1px solid var(--sp-line);margin-bottom:14px}
-#sticker-plaza .sp-eyebrow{font-size:10px;letter-spacing:.16em;color:var(--sp-ink2)}
-#sticker-plaza .sp-hero h2{margin:6px 0 5px;font-size:27px;font-weight:800;color:var(--sp-ink);line-height:1.15}
-#sticker-plaza .sp-hero h2 em{font-style:normal;color:var(--sp-acid)}
-#sticker-plaza .sp-hero p{margin:0;font-size:11px;color:var(--sp-ink2)}
+#sticker-plaza .sp-eyebrow{font-size:10px;letter-spacing:.16em;color:var(--text-3)}
+#sticker-plaza .sp-hero h2{margin:6px 0 5px;font-size:27px;font-weight:800;color:var(--text);line-height:1.15}
+#sticker-plaza .sp-hero h2 em{font-style:normal;color:var(--pri)}
+#sticker-plaza .sp-hero p{margin:0;font-size:11px;color:var(--text-2)}
 #sticker-plaza .sp-stats{display:flex;gap:24px}
 #sticker-plaza .sp-stat{text-align:right}
-#sticker-plaza .sp-stat b{display:block;font-size:22px;color:var(--sp-ink);line-height:1.1}
-#sticker-plaza .sp-stat span{font-size:9px;letter-spacing:.12em;color:var(--sp-ink2)}
-#sticker-plaza .sp-deck{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 11px;border:1px solid var(--sp-line);border-radius:10px;background:rgba(255,255,255,.02);margin-bottom:12px}
+#sticker-plaza .sp-stat b{display:block;font-size:22px;color:var(--text);line-height:1.1}
+#sticker-plaza .sp-stat span{font-size:9px;letter-spacing:.12em;color:var(--text-3)}
+#sticker-plaza .sp-deck{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 11px;border:1px solid var(--sp-line);border-radius:10px;background:var(--bg-card);margin-bottom:12px}
 #sticker-plaza .sp-deck .feed-tools,#sticker-plaza .sp-deck .feed-filters{margin-bottom:0}
 #sticker-plaza .sp-deck .feed-tracks{margin:0;width:100%}
-#sticker-plaza .sp-lbl{font-size:9px;letter-spacing:.12em;color:var(--sp-ink2);text-transform:uppercase}
-#sticker-plaza .feed-track-chip{height:26px;padding:0 10px;border-radius:5px;font-size:10.5px;background:rgba(255,255,255,.03);border-color:var(--sp-line);color:var(--sp-ink2)}
-#sticker-plaza .feed-track-chip:hover{border-color:var(--sp-acid);color:var(--sp-acid)}
-#sticker-plaza .feed-track-chip.on{background:transparent;border-color:var(--sp-acid);color:var(--sp-acid);font-weight:700}
+#sticker-plaza .sp-lbl{font-size:9px;letter-spacing:.12em;color:var(--text-3);text-transform:uppercase}
+#sticker-plaza .feed-track-chip{height:26px;padding:0 10px;border-radius:5px;font-size:10.5px;background:var(--bg-card);border-color:var(--sp-line);color:var(--text-2)}
+#sticker-plaza .feed-track-chip:hover{border-color:var(--pri);color:var(--pri)}
+#sticker-plaza .feed-track-chip.on{background:transparent;border-color:var(--pri);color:var(--pri);font-weight:700}
 #sticker-plaza .feed-wrap{margin-top:0}
 </style>
 
@@ -18881,7 +18883,7 @@ document.addEventListener('click', async function(e){
     if(meta) meta.textContent='贴图 '+list.length+' 条（库存共 '+_feedItems.length+' 条） · 最新数据日期 '+(latest||'—')+' · T+1 快照';
     const spT=document.getElementById('sp-st-total'), spK=document.getElementById('sp-st-tracks'), spL=document.getElementById('sp-st-latest');
     if(spT) spT.textContent=list.length;
-    if(spL) spL.textContent=latest||'—';
+    if(spL) spL.textContent=latest?String(latest).slice(5):'—';   // 与长文 v4 一样只显示 MM-DD，别把 hero 挤爆
     if(spK){ const ts={}; for(let i=0;i<list.length;i++){ const t=String(list[i].track||''); if(t) ts[t]=1; } spK.textContent=Object.keys(ts).length; }
     /* 🔴 2026-11-13（胜元截图：整屏「暂无封面（仅文字情报）」却没人解释为什么）：
        榜单当日没出时后端会回落到关键词搜索，那批条目**天生没有封面和正文**。
