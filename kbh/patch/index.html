@@ -20432,9 +20432,9 @@ document.addEventListener('click', async function(e){
     /* __WEB_FIX_1201D__ 12-01 胜元：「需要有点击抓取的选项，而不是点击图标抓取」
        11-25 把扣费入口收敛进 tab 的做法作废——切标签不该偷偷扣 5 分。
        现在常驻一个明确的文字按钮，只有点它才 platFetch（内部仍有扣分确认）。 */
-    host.innerHTML='<div class="plat-wrap"><div class="plat-head"><b>🏛 公众号平台榜单</b>'
-      +'<span style="margin-left:auto;font-size:.7rem;color:var(--text-3)">切标签只读本机缓存 · 需点「抓取榜单」才拉新（按次扣 5 积分）</span>'
-      +'<button class="feed-btn pri" data-plat-act="refresh" style="margin-left:10px" title="主动点击才扣费">🔄 抓取榜单（5 积分）</button></div>'
+    host.innerHTML='<div class="plat-wrap"><div class="plat-head" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>🏛 公众号平台榜单</b>'
+      +'<span style="flex:1 1 240px;min-width:0;font-size:.7rem;color:var(--text-3)">切标签只读本机缓存 · 需点「抓取榜单」才拉新（按次扣 5 积分）</span>'
+      +'<button class="feed-btn pri" data-plat-act="refresh" style="flex:0 0 auto;white-space:nowrap" title="主动点击才扣费">🔄 抓取榜单（5 积分）</button></div>'
       +'<div class="plat-tabs">'+tabs+catSel+'</div>'+bodyHtml+worksHtml+'</div>';
   }
   function loadPlatRank(){ const host=document.getElementById('plat-rank-board'); if(!host) return; platEnsureDelegate();
