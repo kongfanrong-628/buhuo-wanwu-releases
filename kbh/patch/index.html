@@ -317,11 +317,17 @@ body[data-skin="night"] .d-kpi{background:rgba(255,255,255,.04)}
 .feed-hint{font-size:12px;color:#8a5a00;line-height:1.75;margin-bottom:12px;
   padding:9px 11px;background:#fff7e6;border:1px solid #ffe0a3;border-radius:var(--radius-xs)}
 .feed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:13px}
-.feed-card{position:relative;background:var(--card-solid);border:1px solid var(--border-light);
+.feed-card{position:relative;cursor:pointer;background:var(--card-solid);border:1px solid var(--border-light);
   border-radius:var(--radius-sm);box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column;
   transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
 .feed-card:hover{box-shadow:var(--sh-lg)}
-.feed-cover{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#e9ecef;border:0}
+/* 🔴 2026-12-01（胜元：贴图热点广场首图显示不规范，跟长文那边同一个病）：
+   原为 aspect-ratio:1/1 + object-fit:cover —— 3:4 的贴图首图被硬裁成正方形，
+   上下（或左右）内容直接切掉。改为按图片真实比例显示：aspect-ratio 由 JS 用 coverW/H
+   写内联（加载完再用 naturalWidth/Height 校正），contain 兜底不切内容，
+   max-height 只给 1:4 这类超长截图封顶 —— 宁留白，不切图。 */
+.feed-cover{width:100%;height:auto;object-fit:contain;object-position:center center;
+  display:block;background:#e9ecef;border:0;max-height:520px}
 .feed-cover-ph{width:100%;aspect-ratio:1/1;background:#e9ecef;color:#9b9ba0;font-size:11px;
   display:flex;align-items:center;justify-content:center;text-align:center;padding:8px}
 /* 🔴 2026-11-17（胜元：很多条目没有首图）：红狐榜单里约三成条目本身不带封面（正文也是空的）。
@@ -362,7 +368,7 @@ body[data-skin="night"] .d-kpi{background:rgba(255,255,255,.04)}
   cursor:pointer;padding:2px 4px;text-decoration:underline}
 /* 图片加载中：骨架微光 + 转圈，视觉上是「图在路上」而不是坏图 */
 @keyframes feedShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.feed-cover.is-loading{background:linear-gradient(100deg,#e9ecef 28%,#f6f7f9 50%,#e9ecef 72%);
+.feed-cover.is-loading{aspect-ratio:4/3;background:linear-gradient(100deg,#e9ecef 28%,#f6f7f9 50%,#e9ecef 72%);
   background-size:200% 100%;animation:feedShimmer 1.3s linear infinite}
 body[data-skin="night"] .feed-cover.is-loading{background:linear-gradient(100deg,#232b32 28%,#2e3840 50%,#232b32 72%);
   background-size:200% 100%}
@@ -18615,7 +18621,13 @@ document.addEventListener('click', async function(e){
     const t=f==='article'?'长文':'贴图';
     return '<span class="vp-shape '+f+'">'+t+'</span>';
   }
-  window.feedImgOk=function(el){ if(el) el.classList.remove('is-loading'); };
+  /* 2026-12-01：加载完按浏览器量到的真实宽高冻结比例 —— 库存缺 coverW/H 的条目
+     也能一次落到正确高度，滚动中不再跳动。 */
+  window.feedImgOk=function(el){
+    if(!el) return;
+    el.classList.remove('is-loading');
+    try{ if(el.naturalWidth>0&&el.naturalHeight>0) el.style.aspectRatio=el.naturalWidth+'/'+el.naturalHeight; }catch(e){}
+  };
   window.feedImgFail=function(el){
     // 🔴 2026-11-17：顺序反过来了 —— 现在默认就走同源代理缩略图（见 feedCardHTML），
     //    代理失败 → 退回直连原图（referrerpolicy=no-referrer 已设，微信 CDN 会给真图）；
@@ -18680,7 +18692,11 @@ document.addEventListener('click', async function(e){
       //    referrerpolicy 仍必须 no-referrer：微信 CDN 对本地 Referer 会回 2KB 占位图。
       //    首屏前 12 张用 eager 立即取，其余保持 lazy，避免一次排 90 个请求。
       const prox='/api/feed/img?u='+encodeURIComponent(cover)+'&w=400';
-      img='<img class="feed-cover is-loading" src="'+prox+'" data-raw="'+cover+'" referrerpolicy="no-referrer" decoding="async" loading="'+(i<12?'eager':'lazy')+'" alt="" onload="feedImgOk(this)" onerror="feedImgFail(this)">'
+      /* 2026-12-01：库存带 coverW/H 时先按真实比例把框开出来，图未落地也不跳动；
+         缺宽高的（约三分之一）靠 .is-loading 的 4:3 兜底，加载完按 naturalWidth/Height 校正。 */
+      const _fcw=Number(x.coverW||0), _fch=Number(x.coverH||0);
+      const _far=(_fcw>0&&_fch>0)?(' style="aspect-ratio:'+_fcw+'/'+_fch+'"'):'';
+      img='<img class="feed-cover is-loading"'+_far+' src="'+prox+'" data-raw="'+cover+'" referrerpolicy="no-referrer" decoding="async" loading="'+(i<12?'eager':'lazy')+'" alt="" onload="feedImgOk(this)" onerror="feedImgFail(this)">'
         +'<div class="feed-cover-ph" style="display:none">封面暂不可用<br>（文字情报仍在）</div>';
     }else{
       // 🔴 2026-11-17（胜元：「界面显示图片加载中，最终需要拿到图片加载进去，不要没有图片的文章」）：
@@ -18699,7 +18715,10 @@ document.addEventListener('click', async function(e){
     const trk=feedAttr(String(x.track||''));
     const id=feedAttr(String(x.id||i));
     const qkey=feedAttr((String(x.title||'')+' '+String(x.userName||'')).toLowerCase());
-    return '<div class="feed-card" data-trk="'+trk+'" data-date="'+d+'" data-mode="'+mode+'" data-share="'+share+'" data-q="'+qkey+'">'
+    /* 🔴 2026-12-01（胜元：贴图热点广场点卡片也该是「查看详情」）：整卡挂 detail + data-id，
+       交给全局 [data-feed-act] 委托 → feedOpenDetail（整块读本地库存、0 积分、不跳页）。
+       卡内按钮是内层 data-feed-act（closest 取最近的），所以「✨ 一键同款」照旧进二创工作台。 */
+    return '<div class="feed-card" data-feed-act="detail" data-id="'+fid+'" data-trk="'+trk+'" data-date="'+d+'" data-mode="'+mode+'" data-share="'+share+'" data-q="'+qkey+'" title="点卡片 = 查看详情（竖版大图 + 正文，读本地库存 0 积分）；「✨ 一键同款」才进二创工作台">'
       +'<div style="position:relative">'+img+'<span class="feed-badge">'+d+'</span><span class="feed-hot">🔥 '+read+'</span></div>'
       +'<div class="feed-body">'
       +'<div class="feed-stats">'+(trk?'<span class="feed-track">'+trk+'</span>':'')+'<b>'+read+'</b><span>阅读</span><span>·</span><b>'+share+'</b><span>分享</span><span class="feed-src">'+mode+'</span></div>'
