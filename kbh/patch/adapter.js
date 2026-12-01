@@ -504,6 +504,9 @@
           + "这批条目浏览器里已经有了（榜单 T+1，明天 18:30 后再抓才有新的）";
       }
       function finish(msg) {
+        /* 写完本机库存立刻让热点缓存失效：否则前端拿 60s 旧快照渲染，
+           表现就是「抓取成功但列表没变，刷新才出来」。 */
+        try { window.__wbInvalidateHotspots(); } catch (e) {}
         job.state = "done"; job.pct = 100; job.stage = "完成";
         if (msg) job.notice += (job.notice ? "；" : "") + msg;
       }
@@ -628,6 +631,14 @@
   // 字段从 snake_case 转回桌面端 camelCase，前端渲染逻辑一行都不用改。
   // 这样「本地抓取 → 云端 → 网页端」才真正闭环。
   var _HOTSPOT_CACHE = { at: 0, items: null, auth: null };
+
+  /* 🔴 2026-12-02（胜元：抓取成功但列表不更新，得刷新网页才出来）：
+     pullHotspots 有 60s 缓存，抓完立刻读 /api/feed/library 会命中旧快照。
+     抓取任务完成时强制失效，下一次读就是新的 —— 这是这条链路上唯一的缓存层。 */
+  window.__wbInvalidateHotspots = function () {
+    _HOTSPOT_CACHE = { at: 0, items: null, auth: null };
+    return true;
+  };
 
   function hpCount(n) {
     // 云端列是 int，桌面端显示的是 "10w+"，转回去才有原有观感

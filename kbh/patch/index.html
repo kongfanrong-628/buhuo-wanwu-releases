@@ -19022,6 +19022,10 @@ document.addEventListener('click', async function(e){
         }
         if(!done){ toast('抓取超时（超过 3 分钟），请稍后重试','error'); return; }
         window.feedProgress(_pbar,true,'完成，正在刷新列表…',100);
+        /* 🔴 2026-12-02（胜元：抓取成功但列表不更新，要刷新网页才出来）：
+           先失效热点缓存再重拉库存，否则读到 60s 旧快照。 */
+        try{ window.__wbInvalidateHotspots && window.__wbInvalidateHotspots(); }catch(e){}
+        var _before={}; (_feedItems||[]).forEach(function(x){ _before[String(x.oriUrl||'')]=1; });
         // 抓完以后端库存为准重渲染（含这次新条目）
         try{
           const lib=await apiGet('/api/feed/library',{timeout:20000});
@@ -19031,9 +19035,14 @@ document.addEventListener('click', async function(e){
         // 🔴 1.0.79：以「真实新增」为主语，别再说「抓到N条」让人误以为新增N条
         var _add=(typeof done.added==='number')?done.added:(done.count||0);
         var _dup=(typeof done.duplicate==='number')?done.duplicate:0;
+        var _new=(_feedItems||[]).filter(function(x){ return !_before[String(x.oriUrl||'')]; });
+        var _other=_new.filter(function(x){ return feedFormOf(x)!=='article'; }).length;
         let msg='新增 '+_add+' 条'+(_dup?(', 重复 '+_dup+' 条'):'');
+        /* 贴图号板块只收 sticker/unknown；被判成长文的按设计归到长文板块，明说出来 */
+        var _toArticle=_new.length-_other;
+        if(_toArticle>0) msg+='｜其中 '+_toArticle+' 条按首图规格归到「热点广场」长文板块';
         if(done.notice){ msg+='｜'+done.notice; }
-        toast(msg,_add?'success':'info',6500);
+        toast(msg,_add?'success':'info',7000);
         return;
       }
 
@@ -20364,6 +20373,9 @@ document.addEventListener('click', async function(e){
     function unlock() { if (btn) { btn.disabled = false; btn.textContent = '🔄 抓取（5 积分）'; } }
     if (btn) { btn.disabled = true; btn.textContent = '抓取中…'; }
     tip('已提交，正在向万物请求…');
+    /* 抓取前记下现有条目，抓完才能算出「这次真正进了多少、其余按形态去了哪个板块」 */
+    var _before = {};
+    (_h10Items || []).forEach(function (x) { _before[String(x.oriUrl || '')] = 1; });
     apiPost('/api/feed/refresh-async', { mode: mode, track: track, keyword: kw },
             { timeout: 20000 }).then(function (j) {
       if (!j || !j.success) {
@@ -20380,11 +20392,26 @@ document.addEventListener('click', async function(e){
             tip((s.stage || '抓取中…') + (typeof s.pct === 'number' ? ' ' + s.pct + '%' : ''));
             if (s.state === 'done') {
               clearInterval(timer); unlock();
-              try { loadHot10Board(); } catch (e) {}
-              var m = '新增 ' + (s.added || 0) + ' 条'
-                    + ((s.duplicate) ? ('，重复 ' + s.duplicate + ' 条') : '');
-              if (s.notice) m += '｜' + s.notice;
-              toast(m, s.added ? 'success' : 'info', 6500);
+              /* 🔴 2026-12-02（胜元：抓取成功但列表不更新，要刷新网页才出来）：
+                 先让热点缓存失效，再重拉库存，否则读到的是 60s 旧快照。 */
+              try { window.__wbInvalidateHotspots && window.__wbInvalidateHotspots(); } catch (e) {}
+              var repaint = function () {
+                try { loadHot10Board(); } catch (e) {}
+                try {
+                  var _new = (_h10Items || []).filter(function (x) { return !_before[String(x.oriUrl || '')]; });
+                  if (!_new.length) return;
+                  /* 本板块可见 = 过了 pvFilter（排除贴图）；其余按首图规格归到贴图号板块 ——
+                     胜元 12-02「18 条最后只剩 12 条，其余去哪了」，答案就在这里，必须说出来。 */
+                  var _vis = pvFilter(_new).length;
+                  var _other = _new.length - _vis;
+                  var m = '抓取成功 ' + _new.length + ' 条 · 本板块新增 ' + _vis + ' 条';
+                  if (_other > 0) m += '，另有 ' + _other + ' 条按首图规格归到「贴图号」板块';
+                  toast(m, 'success', 7000);
+                } catch (e) {}
+              };
+              repaint();
+              /* 再补一次：封面尺寸是异步量出来的，形态可能在后一拍才定下来 */
+              setTimeout(repaint, 1200);
               tip('完成');
             } else if (s.state === 'error') {
               clearInterval(timer); unlock();
