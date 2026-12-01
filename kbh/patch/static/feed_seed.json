@@ -39,7 +39,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "af958420cc37",
+   "coverW": 900, "coverH": 382, "id": "af958420cc37",
    "track": "文摘精选"
   },
   {
@@ -62,7 +62,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "a94588f162ea",
+   "coverW": 1276, "coverH": 544, "id": "a94588f162ea",
    "track": "人文资讯"
   },
   {
@@ -84,7 +84,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "9f4ea6f00213",
+   "coverW": 900, "coverH": 382, "id": "9f4ea6f00213",
    "track": "职场发展"
   },
   {
@@ -107,7 +107,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "40694bbe19df",
+   "coverW": 1023, "coverH": 1364, "id": "40694bbe19df",
    "track": "体育娱乐"
   },
   {
@@ -128,7 +128,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "1d7936674f50",
+   "coverW": 1280, "coverH": 1280, "id": "1d7936674f50",
    "track": "健康养生"
   },
   {
@@ -150,7 +150,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b60115c3c98d",
+   "coverW": 945, "coverH": 1260, "id": "b60115c3c98d",
    "track": "人文资讯"
   },
   {
@@ -172,7 +172,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "8146d118eca9",
+   "coverW": 950, "coverH": 633, "id": "8146d118eca9",
    "track": "人文资讯"
   },
   {
@@ -194,7 +194,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "7a7386dd7c8f",
+   "coverW": 1224, "coverH": 688, "id": "7a7386dd7c8f",
    "track": "乐活生活"
   },
   {
@@ -217,7 +217,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "01a79a7346be",
+   "coverW": 1018, "coverH": 572, "id": "01a79a7346be",
    "track": "人文资讯"
   },
   {
@@ -240,7 +240,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b91ec700006f",
+   "coverW": 1280, "coverH": 1707, "id": "b91ec700006f",
    "track": "健康养生"
   },
   {
@@ -263,7 +263,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "24d2c781af34",
+   "coverW": 1171, "coverH": 660, "id": "24d2c781af34",
    "track": "时尚潮流"
   },
   {
@@ -284,7 +284,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "68e9ac986282",
+   "coverW": 1080, "coverH": 609, "id": "68e9ac986282",
    "track": "健康养生"
   },
   {
@@ -306,7 +306,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "c4e5509df952",
+   "coverW": 1222, "coverH": 688, "id": "c4e5509df952",
    "track": "旅游出行"
   },
   {
@@ -327,7 +327,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "94aead02f085",
+   "coverW": 535, "coverH": 227, "id": "94aead02f085",
    "track": "人文资讯"
   },
   {
@@ -349,7 +349,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "309bf922275d",
+   "coverW": 658, "coverH": 280, "id": "309bf922275d",
    "track": "人文资讯"
   },
   {
@@ -370,7 +370,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "05806bec6335",
+   "coverW": 1145, "coverH": 487, "id": "05806bec6335",
    "track": "科技数码"
   },
   {
@@ -393,7 +393,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "ebed3f611b2f",
+   "coverW": 709, "coverH": 945, "id": "ebed3f611b2f",
    "track": "人文资讯"
   },
   {
@@ -416,7 +416,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "aeecbb2a1786",
+   "coverW": 1276, "coverH": 544, "id": "aeecbb2a1786",
    "track": "科技数码"
   },
   {
@@ -439,7 +439,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "eee98f38d55b",
+   "coverW": 600, "coverH": 255, "id": "eee98f38d55b",
    "track": "财富理财"
   },
   {
@@ -462,7 +462,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "3ff813e6197b",
+   "coverW": 1024, "coverH": 437, "id": "3ff813e6197b",
    "track": "人文资讯"
   },
   {
@@ -484,7 +484,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "1d0aa4f14e93",
+   "coverW": 1000, "coverH": 426, "id": "1d0aa4f14e93",
    "track": "人文资讯"
   },
   {
@@ -507,7 +507,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "2aacaa45e859",
+   "coverW": 1280, "coverH": 544, "id": "2aacaa45e859",
    "track": "科技数码"
   },
   {
@@ -530,7 +530,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "a94798553778",
+   "coverW": 1280, "coverH": 544, "id": "a94798553778",
    "track": "财富理财"
   },
   {
@@ -553,7 +553,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "7bb28e66b9a1",
+   "coverW": 1276, "coverH": 544, "id": "7bb28e66b9a1",
    "track": "财富理财"
   },
   {
@@ -576,7 +576,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "c25078f78772",
+   "coverW": 898, "coverH": 381, "id": "c25078f78772",
    "track": "科技数码"
   },
   {
@@ -599,7 +599,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "9f01e94c9eb4",
+   "coverW": 898, "coverH": 383, "id": "9f01e94c9eb4",
    "track": "体育娱乐"
   },
   {
@@ -619,7 +619,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b99ac05d9417",
+   "coverW": 587, "coverH": 250, "id": "b99ac05d9417",
    "track": "健康养生"
   },
   {
@@ -642,7 +642,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "9a51a2acdbe7",
+   "coverW": 1194, "coverH": 507, "id": "9a51a2acdbe7",
    "track": "人文资讯"
   },
   {
@@ -665,7 +665,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "1bb8241947e4",
+   "coverW": 900, "coverH": 382, "id": "1bb8241947e4",
    "track": "创投商业"
   },
   {
@@ -688,7 +688,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "d416965630e9",
+   "coverW": 858, "coverH": 366, "id": "d416965630e9",
    "track": "人文资讯"
   },
   {
@@ -711,7 +711,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "49d2a852c9a0",
+   "coverW": 1200, "coverH": 510, "id": "49d2a852c9a0",
    "track": "人文资讯"
   },
   {
@@ -734,7 +734,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "33413787bf93",
+   "coverW": 1272, "coverH": 542, "id": "33413787bf93",
    "track": "乐活生活"
   },
   {
@@ -757,7 +757,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "64a6dac66c4c",
+   "coverW": 621, "coverH": 265, "id": "64a6dac66c4c",
    "track": "体育娱乐"
   },
   {
@@ -780,7 +780,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "339dfabdfe3b",
+   "coverW": 668, "coverH": 283, "id": "339dfabdfe3b",
    "track": "知识百科"
   },
   {
@@ -803,7 +803,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "ffd8690b5cd0",
+   "coverW": 661, "coverH": 281, "id": "ffd8690b5cd0",
    "track": "人文资讯"
   },
   {
@@ -826,7 +826,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "d0d7a67e900b",
+   "coverW": 880, "coverH": 373, "id": "d0d7a67e900b",
    "track": "人文资讯"
   },
   {
@@ -849,7 +849,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "1e69585e2d01",
+   "coverW": 640, "coverH": 272, "id": "1e69585e2d01",
    "track": "人文资讯"
   },
   {
@@ -872,7 +872,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "0b50b33966de",
+   "coverW": 720, "coverH": 306, "id": "0b50b33966de",
    "track": "人文资讯"
   },
   {
@@ -895,7 +895,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "038e06160169",
+   "coverW": 900, "coverH": 382, "id": "038e06160169",
    "track": "企业品牌"
   },
   {
@@ -918,7 +918,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "d02009a5467d",
+   "coverW": 1280, "coverH": 545, "id": "d02009a5467d",
    "track": "人文资讯"
   },
   {
@@ -941,7 +941,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "1c6e92efe3ab",
+   "coverW": 1080, "coverH": 459, "id": "1c6e92efe3ab",
    "track": "企业品牌"
   },
   {
@@ -961,7 +961,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "af6d7a229136",
+   "coverW": 900, "coverH": 383, "id": "af6d7a229136",
    "track": "人文资讯"
   },
   {
@@ -984,7 +984,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "3143ebb9cb1c",
+   "coverW": 900, "coverH": 382, "id": "3143ebb9cb1c",
    "track": "人文资讯"
   },
   {
@@ -1007,7 +1007,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "df2a9a7b7804",
+   "coverW": 896, "coverH": 382, "id": "df2a9a7b7804",
    "track": "人文资讯"
   },
   {
@@ -1029,7 +1029,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "3b51f4b9a7d9",
+   "coverW": 864, "coverH": 368, "id": "3b51f4b9a7d9",
    "track": "人文资讯"
   },
   {
@@ -1051,7 +1051,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "d608fdb9aaae",
+   "coverW": 896, "coverH": 382, "id": "d608fdb9aaae",
    "track": "体育娱乐"
   },
   {
@@ -1074,7 +1074,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "3d8058ca1b6d",
+   "coverW": 500, "coverH": 500, "id": "3d8058ca1b6d",
    "track": "人文资讯"
   },
   {
@@ -1096,7 +1096,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "838a50d3b417",
+   "coverW": 541, "coverH": 542, "id": "838a50d3b417",
    "track": "科技数码"
   },
   {
@@ -1119,7 +1119,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "90015c48b1fc",
+   "coverW": 800, "coverH": 800, "id": "90015c48b1fc",
    "track": "人文资讯"
   },
   {
@@ -1142,7 +1142,7 @@
    "dataDate": "2026-11-04",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "2d26bc9603cb",
+   "coverW": 877, "coverH": 374, "id": "2d26bc9603cb",
    "track": "健康养生"
   },
   {
@@ -1164,7 +1164,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b2b072d325e1",
+   "coverW": 1278, "coverH": 719, "id": "b2b072d325e1",
    "track": "健康养生"
   },
   {
@@ -1187,7 +1187,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "1cf9127697f0",
+   "coverW": 1280, "coverH": 544, "id": "1cf9127697f0",
    "track": "健康养生"
   },
   {
@@ -1209,7 +1209,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "414edbb262f8",
+   "coverW": 1116, "coverH": 628, "id": "414edbb262f8",
    "track": "情感心理"
   },
   {
@@ -1231,7 +1231,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "2105ef92631f",
+   "coverW": 1280, "coverH": 1706, "id": "2105ef92631f",
    "track": "健康养生"
   },
   {
@@ -1253,7 +1253,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "2256b99c3134",
+   "coverW": 1280, "coverH": 720, "id": "2256b99c3134",
    "track": "健康养生"
   },
   {
@@ -1276,7 +1276,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "4267c011903b",
+   "coverW": 1280, "coverH": 544, "id": "4267c011903b",
    "track": "人文资讯"
   },
   {
@@ -1299,7 +1299,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b9ee2f1e0b14",
+   "coverW": 1280, "coverH": 544, "id": "b9ee2f1e0b14",
    "track": "财富理财"
   },
   {
@@ -1321,7 +1321,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "4cdab04e1f97",
+   "coverW": 1080, "coverH": 459, "id": "4cdab04e1f97",
    "track": "乐活生活"
   },
   {
@@ -1342,7 +1342,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "065aa45a7417",
+   "coverW": 1080, "coverH": 946, "id": "065aa45a7417",
    "track": "职场发展"
   },
   {
@@ -1364,7 +1364,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "31bd6f8b3748",
+   "coverW": 750, "coverH": 996, "id": "31bd6f8b3748",
    "track": "健康养生"
   },
   {
@@ -1386,7 +1386,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "0ba9a3769e6a",
+   "coverW": 974, "coverH": 550, "id": "0ba9a3769e6a",
    "track": "知识百科"
   },
   {
@@ -1408,7 +1408,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b75ccb24c967",
+   "coverW": 1172, "coverH": 500, "id": "b75ccb24c967",
    "track": "财富理财"
   },
   {
@@ -1429,7 +1429,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "6cd2eca29ef5",
+   "coverW": 1280, "coverH": 1706, "id": "6cd2eca29ef5",
    "track": "情感心理"
   },
   {
@@ -1450,7 +1450,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "305097d24579",
+   "coverW": 1280, "coverH": 720, "id": "305097d24579",
    "track": "乐活生活"
   },
   {
@@ -1473,7 +1473,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "4a9e1f18d7ef",
+   "coverW": 1079, "coverH": 458, "id": "4a9e1f18d7ef",
    "track": "健康养生"
   },
   {
@@ -1495,7 +1495,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "97720b288d11",
+   "coverW": 460, "coverH": 614, "id": "97720b288d11",
    "track": "体育娱乐"
   },
   {
@@ -1517,7 +1517,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "55cde17c089c",
+   "coverW": 1080, "coverH": 608, "id": "55cde17c089c",
    "track": "财富理财"
   },
   {
@@ -1540,7 +1540,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "8c1ffe2e49bb",
+   "coverW": 542, "coverH": 683, "id": "8c1ffe2e49bb",
    "track": "健康养生"
   },
   {
@@ -1562,7 +1562,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "adab42d58f96",
+   "coverW": 640, "coverH": 272, "id": "adab42d58f96",
    "track": "财富理财"
   },
   {
@@ -1583,7 +1583,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "7ac18f1cbf71",
+   "coverW": 1280, "coverH": 1707, "id": "7ac18f1cbf71",
    "track": "乐活生活"
   },
   {
@@ -1605,7 +1605,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "44d1967bdbff",
+   "coverW": 900, "coverH": 382, "id": "44d1967bdbff",
    "track": "科技数码"
   },
   {
@@ -1628,7 +1628,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "47ec590630c9",
+   "coverW": 1280, "coverH": 719, "id": "47ec590630c9",
    "track": "时尚潮流"
   },
   {
@@ -1650,7 +1650,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "96bd317c545e",
+   "coverW": 1280, "coverH": 544, "id": "96bd317c545e",
    "track": "旅游出行"
   },
   {
@@ -1672,7 +1672,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "0d791e1761a1",
+   "coverW": 1080, "coverH": 459, "id": "0d791e1761a1",
    "track": "企业品牌"
   },
   {
@@ -1695,7 +1695,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "1035204acb4d",
+   "coverW": 383, "coverH": 383, "id": "1035204acb4d",
    "track": "时尚潮流"
   },
   {
@@ -1717,7 +1717,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "7464f6cac4c1",
+   "coverW": 976, "coverH": 548, "id": "7464f6cac4c1",
    "track": "时尚潮流"
   },
   {
@@ -1739,7 +1739,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "cb8136914716",
+   "coverW": 1216, "coverH": 684, "id": "cb8136914716",
    "track": "汽车交通"
   },
   {
@@ -1760,7 +1760,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "a6487cacc76c",
+   "coverW": 1084, "coverH": 1084, "id": "a6487cacc76c",
    "track": "人文资讯"
   },
   {
@@ -1782,7 +1782,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "10c2ed9292c1",
+   "coverW": 1200, "coverH": 510, "id": "10c2ed9292c1",
    "track": "乐活生活"
   },
   {
@@ -1805,7 +1805,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "be187141e0b4",
+   "coverW": 1280, "coverH": 720, "id": "be187141e0b4",
    "track": "时尚潮流"
   },
   {
@@ -1828,7 +1828,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "58b7f8f7901c",
+   "coverW": 608, "coverH": 259, "id": "58b7f8f7901c",
    "track": "人文资讯"
   },
   {
@@ -1850,7 +1850,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "4e6b38d73c3e",
+   "coverW": 705, "coverH": 705, "id": "4e6b38d73c3e",
    "track": "健康养生"
   },
   {
@@ -1872,7 +1872,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "2e5f710e0975",
+   "coverW": 1260, "coverH": 708, "id": "2e5f710e0975",
    "track": "时尚潮流"
   },
   {
@@ -1895,7 +1895,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "91d06af5be95",
+   "coverW": 1080, "coverH": 1440, "id": "91d06af5be95",
    "track": "职场发展"
   },
   {
@@ -1917,7 +1917,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "7aa28ba3302d",
+   "coverW": 1280, "coverH": 1280, "id": "7aa28ba3302d",
    "track": "时尚潮流"
   },
   {
@@ -1940,7 +1940,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "e611e5b05608",
+   "coverW": 1280, "coverH": 720, "id": "e611e5b05608",
    "track": "知识百科"
   },
   {
@@ -1985,7 +1985,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "c491fbd1d2eb",
+   "coverW": 728, "coverH": 310, "id": "c491fbd1d2eb",
    "track": "财富理财"
   },
   {
@@ -2030,7 +2030,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "f03c6758ebc1",
+   "coverW": 1280, "coverH": 545, "id": "f03c6758ebc1",
    "track": "财富理财"
   },
   {
@@ -2053,7 +2053,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b741beac6f7c",
+   "coverW": 1280, "coverH": 545, "id": "b741beac6f7c",
    "track": "财富理财"
   },
   {
@@ -2076,7 +2076,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "04d10d414396",
+   "coverW": 399, "coverH": 399, "id": "04d10d414396",
    "track": "人文资讯"
   },
   {
@@ -2099,7 +2099,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "c78c8c5fe6cb",
+   "coverW": 1080, "coverH": 460, "id": "c78c8c5fe6cb",
    "track": "人文资讯"
   },
   {
@@ -2122,7 +2122,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "b0a2ff502a2f",
+   "coverW": 1199, "coverH": 1599, "id": "b0a2ff502a2f",
    "track": "时尚潮流"
   },
   {
@@ -2145,7 +2145,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "8598d977503b",
+   "coverW": 1280, "coverH": 544, "id": "8598d977503b",
    "track": "乐活生活"
   },
   {
@@ -2168,7 +2168,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "6cfc41f41b26",
+   "coverW": 370, "coverH": 157, "id": "6cfc41f41b26",
    "track": "体育娱乐"
   },
   {
@@ -2190,7 +2190,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "42abd14f6eb8",
+   "coverW": 1276, "coverH": 543, "id": "42abd14f6eb8",
    "track": "学术研究"
   },
   {
@@ -2212,7 +2212,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "0ff6827fb4b1",
+   "coverW": 270, "coverH": 270, "id": "0ff6827fb4b1",
    "track": "科技数码"
   },
   {
@@ -2233,7 +2233,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "8a23b8124012",
+   "coverW": 473, "coverH": 473, "id": "8a23b8124012",
    "track": "乐活生活"
   },
   {
@@ -2256,7 +2256,7 @@
    "dataDate": "2026-10-29",
    "fetchedAt": "2026-11-05",
    "mode": "全量",
-   "id": "ce3313cb5285",
+   "coverW": 773, "coverH": 773, "id": "ce3313cb5285",
    "track": "人文资讯"
   }
  ],
