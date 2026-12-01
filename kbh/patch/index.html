@@ -18578,13 +18578,32 @@ document.addEventListener('click', async function(e){
   function feedFormOf(x){
     if(!x) return 'unknown';
     const f=String(x.form||'').trim();
-    if(f==='article'||f==='sticker'||f==='comic') return f;
     const body=String(x.content||'').replace(/<[^>]*>/g,'').replace(/\s/g,'');
     const cw=Number(x.coverW||0), ch=Number(x.coverH||0);
+    // ① 漫画最优先：后端判过（带标题词）或「正文≈0 + 竖长整图」直接采信
+    if(f==='comic') return 'comic';
+    if(body.length<=100 && cw>0 && ch/cw>2) return 'comic';
+    // ② 🔴 2026-12-01（胜元：「抓来的首图规格里只有一种规格是公众号封面，其他规格全是贴图」）：
+    //   实测 100 条种子首图逐张量像素 —— 2.34~2.36 一档（55 条，900x382/1280x544/1080x459…）
+    //   就是微信头条封面裁切比例；其余 0.75/1.00/1.50/1.78 四档（45 条）全是贴图，两组零重叠。
+    //   有宽高就按规格硬判，且**覆盖后端旧 form 标签**（云端的 form 可能是旧算法写的，
+    //   11-23~11-30 那批「长文/贴图互串」就是这么留下来的）。
+    if(cw>0&&ch>0){
+      const _fr=cw/ch;
+      return (_fr>=2.25&&_fr<=2.45)?'article':'sticker';
+    }
+    // ③ 没宽高才用后端标签/字数兜底
+    if(f==='article'||f==='sticker') return f;
     // 漫画兜底：正文≈没有 且 封面是竖长整图（条漫拉到底 h/w 远大于 2）
     if(body.length<=100 && cw>0 && ch/cw>2) return 'comic';
-    // 既没正文也没封面尺寸 → 证据为零，判不了，不硬塞贴图
-    if(!body.length && !(cw>0&&ch>0)) return 'unknown';
+    // 🔴 2026-12-01（胜元：「抓来的首图规格里只有一种规格是公众号封面，其他规格全是贴图」）：
+    //   实测 100 条种子首图逐张量像素 —— 2.34~2.36 一档（55 条，900x382/1280x544/1080x459…）
+    //   就是微信头条封面裁切比例；其余 0.75/1.00/1.50/1.78 四档（45 条）全是贴图，两组零重叠。
+    //   有宽高就按规格硬判，不再让字数把贴图抬成长文（这是长文/贴图互串的真因）。
+    if(cw>0&&ch>0){
+      const _fr=cw/ch;
+      return (_fr>=2.25&&_fr<=2.45)?'article':'sticker';
+    }
     if(body.length>=1000) return 'article';
     if(body.length>0 && body.length<800) return 'sticker';
     return 'unknown';
@@ -18605,13 +18624,13 @@ document.addEventListener('click', async function(e){
      只有明确 article / comic / 正文≥800 字的才走长文。真实库存里带 form 的条目仍原样生效。 */
   function feedRemixKind(x){
     if(!x) return 'unknown';
-    const f=String(x.form||'').trim();
-    if(f==='article'||f==='sticker'||f==='comic') return f;   // 后端/已归类：直接采信
-    const body=String(x.content||'').replace(/<[^>]*>/g,'').replace(/\s/g,'');
-    const cw=Number(x.coverW||0), ch=Number(x.coverH||0);
-    if(ch/cw>2 && cw>0 && body.length<=100) return 'comic';   // 竖长条漫
-    if(body.length>=800) return 'article';                     // 有实质正文=长文
-    // 无 form、无长正文：热点广场静态种子/贴图号图文（图即内容）→ 贴图
+    /* 🔴 2026-12-01：改为直接复用 feedFormOf —— 它已按「首图规格」定形态
+       （2.35:1=长文，其他=贴图），比这里的「正文≥800 字」更准。
+       原来两条判定各写一套，改了一处另一处不跟 → 卡片贴「贴图」标签、
+       一键同款却进长文二创，就是这种不一致留下的坑。 */
+    const f=feedFormOf(x);
+    if(f==='article'||f==='sticker'||f==='comic') return f;
+    // 证据为零（无宽高也无正文）：热点广场静态种子/贴图号图文（图即内容）→ 贴图
     return 'sticker';
   }
   function vpShapeTag(x){
@@ -19059,7 +19078,7 @@ document.addEventListener('click', async function(e){
       +num(x.shareCount)+'<span>分享量</span></div>'
       +'</div>';
     const coverHTML=cover
-      ? '<img src="/api/feed/img?u='+encodeURIComponent(cover)+'&w=520" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'"><div class="vp-cover-ph" style="display:none">封面暂不可用</div><span class="vp-cover-tag">封面首图 · coverUrl</span>'
+      ? '<img src="/api/feed/img?u='+encodeURIComponent(cover)+'&w=520" referrerpolicy="no-referrer" alt="" onload="vpCoverFit(this)" onerror="this.style.display=\'none\'"><div class="vp-cover-ph" style="display:none">封面暂不可用</div><span class="vp-cover-tag">封面首图 · coverUrl</span>'
       : '<div class="vp-cover-ph">这条没有封面图（文字情报）</div>';
     /* 2026-12-01：库存带 coverW/H 时按真实比例开出封面框（不留 4:3 默认框），落地前也不跳动。 */
     const _vcw=Number(x.coverW||0), _vch=Number(x.coverH||0);
@@ -19092,6 +19111,11 @@ document.addEventListener('click', async function(e){
         +'</div>'
       +'</div>');
   }
+  window.vpCoverFit=function(el){
+    if(!el||!el.naturalWidth||!el.naturalHeight) return;
+    var box=el.closest?el.closest('.vp-cover'):null;
+    if(box) box.style.aspectRatio=el.naturalWidth+'/'+el.naturalHeight;
+  };
   window.vpViewFull=function(){
     const b=document.getElementById('vp-body'), ph=document.getElementById('vp-body-ph');
     if(b){ b.style.display='block'; } if(ph){ ph.style.display='none'; }

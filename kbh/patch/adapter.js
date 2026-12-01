@@ -119,6 +119,21 @@
     "/api/image/ref-regen", "/api/image/edit"
   ];
 
+  /* ── 万家能力清单 / 数据源注册表（2026-12-01）────────────────────────────
+     🔴 故障：网页端这两个端点原来落在 STUB_PREFIX（/api/redfox/、/api/inspiration/）
+        兜底成 {items:[],list:[],rows:[],data:[]} —— **没有 caps / sources 字段**，
+        于是「一键标题 · 万物抓取」显示「数据源加载失败」，
+        「灵感库 · 万物抓取」永远停在「正在读取万物能力…」。
+     修法：把桌面端 registry / redfox_caps 的真实清单静态内嵌（都是纯元数据、零网络），
+        前端按真实清单渲染；真正「抓取」动作仍明确告知网页端不做（见 WEB_FETCH_MSG）。
+     维护：桌面端改了能力/数据源，跑 tools/dump_web_caps.py 重新生成这两段常量。 */
+  var WEB_CAPS = [{"key":"pick_gzh","need":"找选题","platform":"公众号","name":"公众号爆款文章","has_keyword":true,"needs_content":false,"cost":"¥0.03/次","note":"万物 10w+ 爆文榜（真·爆款，每条自带全文+首图，二创可直接用）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"pick_gzh_search","need":"找选题","platform":"公众号","name":"公众号关键词搜索（精准但非爆款）","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"按关键词搜索该词下的公众号文章（阅读天花板低，通常不是爆款）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"pick_xhs","need":"找选题","platform":"小红书","name":"小红书爆款笔记","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"按互动取小红书热门笔记","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"pick_dy","need":"找选题","platform":"抖音","name":"抖音爆款作品","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"优质库，接口可能标注「即将上线」，失败会提示","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"account_dy","need":"找对标","platform":"抖音","name":"抖音对标账号","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"按关键词搜抖音博主，带粉丝数/作品数/总获赞；优质库可能即将上线","points":10,"local":false,"tier_label":"抓取 + 结构化解读","builtin_keywords":["AI博主","AI工具","副业","知识付费","自媒体运营"]},{"key":"hot_all","need":"追热点","platform":"全网","name":"全网热搜（7 平台）","has_keyword":false,"needs_content":false,"cost":"¥0.06/次","note":"抖音/微博/B站/快手/知乎/头条/百度，默认近 24 小时","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":[]},{"key":"lowfan_xhs","need":"查爆款","platform":"小红书","name":"小红书低粉爆款","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"粉丝<5000 且 赞藏>1万 的高互动笔记（本地筛选）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","效率神器"]},{"key":"high_gzh","need":"查爆款","platform":"公众号","name":"公众号高阅读爆款","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"阅读≥5万 的文章（本地筛选）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","效率神器"]},{"key":"wordcheck","need":"合规检测","platform":"多平台","name":"违禁词检测","has_keyword":false,"needs_content":true,"cost":"免费（本机词库）","note":"本机合规词库（广告法/健康功效/账号红线），秒出、不联网、不扣分","points":0,"local":true,"tier_label":"","builtin_keywords":[]}];
+  var WEB_NEEDS = ["找选题","找对标","追热点","查爆款","合规检测"];
+  var WEB_SOURCES = [{"key":"aihot","name":"AI HOT","type":"api","domains":["科技AI"],"requires":"none","enabled":true,"risk":"低","desc":"零 Key 真实 AI 资讯底座（仅 科技AI 赛道注入）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"github","name":"GitHub 热门","type":"api","domains":["科技AI","财经副业","人文历史","职场成长"],"requires":"none","enabled":true,"risk":"低","desc":"零 Key；近 7 天新建+高星开源项目（科技AI/开源/效率工具向专属源）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"monitor","name":"开源热点","type":"selfhost","domains":["科技AI"],"requires":"selfhost","enabled":true,"risk":"低","desc":"自托管开源热点监控（设置→数据源填地址；仅 科技AI 赛道）","mode":"local","mode_label":"本地","billing":"免费（跑你本机/自托管服务，占用本机算力）"},{"key":"cocoloop","name":"社区信号","type":"api","domains":["*"],"requires":"none","enabled":true,"risk":"低","desc":"零 Key；Discourse /latest.json，关键词白名单+72h时效过滤（AI/开源/副业向）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"news","name":"新闻","type":"search","domains":["*"],"requires":"none","enabled":true,"risk":"中","desc":"DuckDuckGo/Bing 公开检索（domain + 关键词 + 新闻）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"social","name":"社交媒体","type":"search","domains":["*"],"requires":"none","enabled":true,"risk":"中","desc":"open_web_fetch 真实公开讨论（偏向用户视角）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"bilibili","name":"B站热门","type":"api","domains":["影视短剧","游戏动漫"],"requires":"none","enabled":true,"risk":"低","desc":"B站官方 popular API（零 Key，影视短剧/游戏动漫主源，细分白名单上浮）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"news_rss","name":"门户新闻RSS","type":"rss","domains":["科技AI","财经副业","职场成长","健康养生","教育亲子"],"requires":"none","enabled":true,"risk":"中","desc":"36氪/少数派/虎嗅 RSS（零 Key；源失效会优雅降级）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"lowfan","name":"低粉爆赞","type":"builtin","domains":["*"],"requires":"none","enabled":false,"risk":"低","desc":"已并入驾驶舱热点流；平台原生爆赞需 BYOK Cookie，默认不启用","mode":"local","mode_label":"本地","billing":"免费（跑你本机/自托管服务，占用本机算力）"},{"key":"redfox","name":"万物抓取","type":"api","domains":["*"],"requires":"key","enabled":true,"risk":"中","desc":"多平台爆款/竞品情报（登录云端账号后用积分抓，万物成本由开发者承担；仅作选题参考，勿搬运原文）","mode":"redfox","mode_label":"万物抓取","billing":"按次扣软件积分（单次 5 分，调用成本由开发者承担）"}];
+  var WEB_FETCH_MSG = "网页端不做站内抓取（抓取要调红狐通道并扣积分，只在桌面客户端执行）。"
+    + "客户端抓一轮后会自动同步到这里的「热点广场」，网页端可以直接浏览、二创。"
+    + "本地合规检测请用左侧「内容质检」模块。";
+
   function stubFor(path) {
     /* 🔴 2026-11-27：这两个必须是「按真实登录态」动态返回，不能用静态 stub。
        写死 logged_in:true 会让前端永远以为已登录 —— 写作区顶部不提示登录、
@@ -135,6 +150,21 @@
     if (path === "/api/cloud/status") {
       var b = authLoad();
       return { logged_in: !!b, username: b ? (b.u || "网页版用户") : "", membership: {} };
+    }
+    // 万物能力清单 / 数据源注册表：真实内嵌数据（不是空 stub）
+    if (path === "/api/redfox/caps") {
+      return { success: true, caps: WEB_CAPS, need_order: WEB_NEEDS };
+    }
+    if (path === "/api/inspiration/sources") {
+      return { success: true, sources: WEB_SOURCES };
+    }
+    // 真正要抓的时候：说清「网页端不做」，不要给空数组（空数组会被当成「没结果」）
+    if (path === "/api/redfox/run") {
+      return { ok: false, msg: WEB_FETCH_MSG, items: [], count: 0 };
+    }
+    if (path === "/api/hot-topics") {
+      return { success: false, parsed: [], data: "[]",
+               meta: { sources: [ { name: "网页端", error: WEB_FETCH_MSG } ] } };
     }
     if (STUB[path]) return STUB[path];
     for (var i = 0; i < STUB_PREFIX.length; i++) {

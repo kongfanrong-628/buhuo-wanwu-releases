@@ -1,0 +1,2 @@
+# 服务器脚本一律 LF（Windows 检出后 CRLF 会导致 bash 报 $'\r': command not found）
+*.sh text eol=lf
