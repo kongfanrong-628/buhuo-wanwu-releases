@@ -3,11 +3,11 @@
 # 用法：curl -fsSL <本脚本 URL> | bash
 # 闸：sha256 → 正向特征 → 负向特征 → py_compile，任一不过线上不动；末尾重启并自测。
 set -u
-SRC_SHA="0e3b3ad"
+SRC_SHA="d8cbaba"
 ROOT="/www/wwwroot/kbh/kbh-web"
 WANT_SERVER="0cb46877a405525b6757d0a50d59c16ec884a1575940a7d873b4ad2233c4f666"
 WANT_ADAPTER="56459cd7e299ca3d93cd1dd08845076216f2f912f11a00c34409a79f39be2618"
-WANT_INDEX="5ca8e4f0c08d2c300d6de41295096e78724215f8e39c7717db87d1a1a276f858"
+WANT_INDEX="e4b311014faa38e64f47b4eab0bc508062ec5871adef5cdd5f69261bd8804d96"
 TMP_S="/tmp/wf_fixd_server_$$.py"
 TMP_A="/tmp/wf_fixd_adapter_$$.js"
 TMP_I="/tmp/wf_fixd_index_$$.html"
@@ -54,7 +54,7 @@ for K in 'function wfGuessTrack' '结果只保存在这台设备的浏览器'; d
   N=$(grep -c -F "$K" "$TMP_A" || true)
   if [ "$N" -lt 1 ]; then echo "FAIL: adapter.js 缺特征 [$K]，线上未动"; exit 1; fi
 done
-for K in 'id="sticker-plaza"' '抓取榜单（5 积分）' '全部长文' 'platEnsureDelegate();' 'color:var(--text)' ; do
+for K in 'id="sticker-plaza"' '抓取榜单（5 积分）' '全部长文' 'platEnsureDelegate();' 'color:var(--text)' "'rf-desk','insp-cards','plat-rank-board'" ; do
   N=$(grep -c -F "$K" "$TMP_I" || true)
   if [ "$N" -lt 1 ]; then echo "FAIL: index.html 缺特征 [$K]，线上未动"; exit 1; fi
 done
