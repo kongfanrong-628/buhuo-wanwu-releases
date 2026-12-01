@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT") or 8899)
 # 部署版本指纹：写进 /api/health，用来确认线上跑的到底是哪一版代码。
 # 2026-11-09 加：改了 Origin 却仍报 401，必须能分清「没部署成功」和「部署了但没修好」。
-BUILD_ID = "2026-12-01-public-anon"
+BUILD_ID = "2026-12-01-history-merge"
 
 # 抓取模块单独放一层：它 import 失败也不该拖累整站
 sys.path.insert(0, os.path.join(ROOT, "fetcher"))
@@ -1017,7 +1017,7 @@ def _contrib_merge(base, params):
 PUBLIC_DIR = os.path.join(ROOT, "_public")
 PUBLIC_SNAPSHOT = os.path.join(PUBLIC_DIR, "hotspot.json")
 PUBLIC_BASELINE = os.path.join(ROOT, "static", "feed_public.json")
-PUBLIC_MAX_ITEMS = 1000
+PUBLIC_MAX_ITEMS = 2000
 PUBLIC_STR = {
     "item_id": 64, "ori_url": 1000, "title": 300, "summary": 1000,
     "content": 4000, "cover_url": 1000, "thumbnail": 1000,
@@ -1045,7 +1045,8 @@ def _public_clean(row):
         # 复用 _contrib_num：「10w+」/「1.2w」/「2903」同口径，别写第二套解析
         out[k] = _contrib_num(row.get(k))
     out["server_version"] = 0
-    out["source"] = "公域同步"
+    # 来源标签由调用方决定：随包基线=「公域历史」，云端 pull=「公域同步」
+    out["source"] = str(row.get("source") or "公域同步")[:40]
     return out
 
 
@@ -1094,35 +1095,61 @@ def _public_absorb(base, params=None):
 def _public_payload():
     """GET /api/hotspot/public：无需 token 的只读公域视图。
 
-    顺序：服务端镜像 → 随包基线 → 空（前端三源恒并仍有 100 条历史 seed 兜底）。
+    🔴 __WEB_FIX_1201G__ 12-01 胜元：「热点广场历史的数据（以前客户端的）为什么没有同步过来？」
+       旧实现是「快照 优先，没有才用基线」——一旦有登录用户 pull 过，基线里那批
+       客户端历史反而被整批盖掉。改成**基线 ∪ 快照**（同一 ori_url 快照覆盖基线），
+       历史恒在、云端新增自动叠加。
+
     输出里只有契约公域字段，没有 uid / token / _by / _at / 本机抓取内容。
     """
-    try:
-        with _PUBLIC_LOCK:
-            with open(PUBLIC_SNAPSHOT, "r", encoding="utf-8") as f:
-                j = json.load(f)
-        store = j.get("items") if isinstance(j, dict) else None
-        if isinstance(store, dict) and store:
-            rows = sorted(store.values(),
-                          key=lambda r: str(r.get("data_date") or ""), reverse=True)
-            return {"ok": True, "public": True, "from": "snapshot",
-                    "items": rows, "has_more": False,
-                    "server_version": int((j or {}).get("version") or 0),
-                    "total": len(rows)}
-    except Exception:
-        pass
+    rows, by = [], {}
+
+    def push(src, tag):
+        if not isinstance(src, dict):
+            return
+        for r in (src.get("items") or []):
+            if not isinstance(r, dict):
+                continue
+            c = _public_clean(r)
+            if not c:
+                continue
+            if tag:
+                c["source"] = tag
+            k = c.get("ori_url") or c.get("item_id")
+            if k:
+                by[k] = c
+
     try:
         with open(PUBLIC_BASELINE, "r", encoding="utf-8") as f:
-            b = json.load(f)
-        if isinstance(b, dict) and b.get("items"):
-            return {"ok": True, "public": True, "from": "baseline",
-                    "items": b["items"], "has_more": False,
-                    "server_version": 0, "total": len(b["items"])}
+            push(json.load(f), "公域历史")
     except Exception:
         pass
-    return {"ok": True, "public": True, "from": "empty",
-            "items": [], "has_more": False, "server_version": 0,
-            "message": "公域库存尚未同步"}
+    base_n = len(by)
+    try:
+        with open(PUBLIC_SNAPSHOT, "r", encoding="utf-8") as f:
+            snap = json.load(f)
+        store = snap.get("items") if isinstance(snap, dict) else None
+        push({"items": list(store.values())} if isinstance(store, dict) else snap, "公域同步")
+        ver = int((snap or {}).get("version") or 0) if isinstance(snap, dict) else 0
+    except Exception:
+        ver = 0
+
+    rows = sorted(by.values(), key=lambda r: str(r.get("data_date") or ""), reverse=True)
+    # 合并结果也兜一层上限（按日期保留最新），防止基线+快照无限膨胀
+    total_all = len(rows)
+    if total_all > PUBLIC_MAX_ITEMS:
+        rows = rows[:PUBLIC_MAX_ITEMS]
+    if not rows:
+        return {"ok": True, "public": True, "from": "empty", "items": [],
+                "has_more": False, "server_version": 0, "total": 0,
+                "message": "公域库存尚未同步"}
+    return {"ok": True, "public": True,
+            "from": ("baseline+snapshot" if ver else "baseline"),
+            "items": rows, "has_more": False,
+            "server_version": ver, "total": len(rows),
+            "baseline": sum(1 for r in rows if str(r.get("source") or "") == "公域历史"),
+            "snapshot": sum(1 for r in rows if str(r.get("source") or "") == "公域同步"),
+            "truncated": bool(total_all > PUBLIC_MAX_ITEMS)}
 
 
 def _jwt_uid(token):

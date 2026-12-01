@@ -1250,6 +1250,7 @@ body[data-view="module"][data-setwin="off"] #setwin[data-showtab="1"] .sw-tab{di
           </div>
           <div class="pv-status"><i></i>SYNC · 主理人已同步最新 · 也能自己补抓</div>
         </div>
+        <div class="pv-trackrow" id="pv-tracks" title="按赛道筛选长文（点一下只看这个赛道，再点「全部赛道」还原）"></div>
         <div class="pv-masonry" id="pv-grid"><div class="pv-empty">正在读取本地初始化库存…</div></div>
         <div class="pv-tail"><span id="pv-tail-txt">END OF FEED</span><button class="pv-load" id="pv-more" data-pv-act="more">加载更多 ↓</button></div>
         <!-- __WEB_FIX_1201D__ 12-01 胜元：「榜单榜不应该出现在热点广场，这是灵感库的」 -->
@@ -3661,6 +3662,16 @@ body[data-skin="acid-dark"] #mod-feed-plaza,body[data-skin="night"] #mod-feed-pl
 #mod-feed-plaza .pv-chip.on{border-color:var(--pv-acid-ink);background:var(--pv-dim);color:var(--pv-acid-ink);font-weight:600}
 #mod-feed-plaza .pv-chip i{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;
   color:var(--pv-ink3);font-style:normal}
+/* __WEB_FIX_1201G__ 长文板块赛道分类条（与贴图号板块同视觉语言） */
+#mod-feed-plaza .pv-trackrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+#mod-feed-plaza .pv-trackrow:empty{display:none}
+#mod-feed-plaza .pv-tchip{height:24px;padding:0 9px;border:1px solid var(--pv-line2);background:var(--pv-panel2);
+  color:var(--pv-ink2);border-radius:999px;font-size:10.5px;cursor:pointer;transition:.14s;display:inline-flex;
+  align-items:center;gap:5px;font-family:inherit;white-space:nowrap}
+#mod-feed-plaza .pv-tchip:hover{border-color:var(--pv-acid-ink);color:var(--pv-ink)}
+#mod-feed-plaza .pv-tchip.on{border-color:var(--pv-acid-ink);background:var(--pv-dim);color:var(--pv-acid-ink);font-weight:600}
+#mod-feed-plaza .pv-tchip b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;font-weight:600;opacity:.75}
+#mod-feed-plaza .pv-note{font-size:10.5px;color:var(--pv-ink3);margin:0 0 8px}
 #mod-feed-plaza .pv-chip.on i{color:var(--pv-acid-ink)}
 #mod-feed-plaza .pv-select{height:26px;background:var(--pv-panel2);border:1px solid var(--pv-line2);
   color:var(--pv-ink2);border-radius:5px;font-size:10.5px;padding:0 8px;font-family:inherit;outline:0;cursor:pointer}
@@ -20120,6 +20131,8 @@ document.addEventListener('click', async function(e){
      卡片动作沿用 data-h10-act（detail/remix/regen），委托处理器零改动。
      密度/原图比例存 localStorage（buhuo_plaza_cols / buhuo_plaza_ar）。 */
   let _pvKind='all', _pvQ='', _pvSort='date', _pvCols=4, _pvRatio=true, _pvShown=24, _pvDeleg=false;
+  /* __WEB_FIX_1201G__ 长文板块赛道筛选（'' = 全部赛道），与贴图号板块 _feedTrack 同构 */
+  let _pvTrack='';
   const PV_PAGE=24;
   const PV_NAV=[
     {g:'01 / OVERVIEW',items:[['cockpit','账号体检','','<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>']]},
@@ -20180,6 +20193,12 @@ document.addEventListener('click', async function(e){
       if(act==='kind'){ _pvKind=b.dataset.kind||'all'; _pvShown=PV_PAGE;
         document.querySelectorAll('#mod-feed-plaza .pv-chip[data-kind]').forEach(function(x){ x.classList.toggle('on',x===b); });
         pvRender(); return; }
+      /* __WEB_FIX_1201G__ 赛道分类：点一下只看这个赛道，再点「全部赛道」（data-track=""）还原 */
+      if(act==='track'){ _pvTrack=String(b.dataset.track||''); _pvShown=PV_PAGE;
+        document.querySelectorAll('#mod-feed-plaza .pv-tchip').forEach(function(x){
+          x.classList.toggle('on', String(x.dataset.track||'')===_pvTrack);
+        });
+        pvRender(); return; }
       if(act==='more'){ _pvShown+=PV_PAGE; pvRender(); return; }
       if(act==='nav'){ const m=b.dataset.mod||''; if(m&&m!=='feed-plaza'){ try{ window.v2.open(m); }catch(e){} } return; }
     });
@@ -20212,10 +20231,38 @@ document.addEventListener('click', async function(e){
     return base.filter(function(x){
       const f=feedFormOf(x);
       if(f==='sticker') return false;
+      /* __WEB_FIX_1201G__ 赛道筛选：'__none__' = 只看没有赛道的；空赛道条目归到「全部赛道」里 */
+      if(_pvTrack==='__none__'){ if(String(x.track||'').trim()) return false; }
+      else if(_pvTrack && String(x.track||'').trim()!==_pvTrack) return false;
       if(_pvKind==='article') return f==='article';
       if(_pvKind==='ori') return String(x.mode||'').indexOf('原创')>=0;
       return f==='article'||f==='unknown';
     });
+  }
+  /* __WEB_FIX_1201G__ 长文板块赛道分类条：按真实出现次数排序，'未分类' 单独一个可点标签。
+     🔴 用 pvFilter 之外的全量长文集统计 —— 否则切了赛道后其它赛道数字会变 0，看着像数据丢了。 */
+  function pvRenderTracks(){
+    const host=document.getElementById('pv-tracks'); if(!host) return;
+    const base=pvBaseList().filter(function(x){ return feedFormOf(x)!=='sticker'; });
+    const cnt={}, order=[];
+    for(let i=0;i<base.length;i++){
+      const t=String(base[i].track||'').trim();
+      if(!t) continue;
+      if(!cnt[t]){ cnt[t]=0; order.push(t); }
+      cnt[t]++;
+    }
+    order.sort(function(a,b){ return cnt[b]-cnt[a] || a.localeCompare(b); });
+    const none=base.filter(function(x){ return !String(x.track||'').trim(); }).length;
+    let html='<button class="pv-tchip'+(_pvTrack?'':' on')+'" data-pv-act="track" data-track="">全部赛道 <b>'+base.length+'</b></button>';
+    for(let i=0;i<order.length;i++){
+      const t=order[i];
+      html+='<button class="pv-tchip'+(_pvTrack===t?' on':'')+'" data-pv-act="track" data-track="'+feedAttr(t)+'">'
+        +feedAttr(t)+' <b>'+cnt[t]+'</b></button>';
+    }
+    if(none){
+      html+='<button class="pv-tchip'+(_pvTrack==='__none__'?' on':'')+'" data-pv-act="track" data-track="__none__" title="上游没带赛道、关键词也识别不出的长文">未分类 <b>'+none+'</b></button>';
+    }
+    host.innerHTML=html;
   }
   function pvApplyCols(){
     const grid=document.getElementById('pv-grid');
@@ -20353,21 +20400,35 @@ document.addEventListener('click', async function(e){
   function pvRender(){
     const grid=document.getElementById('pv-grid'); if(!grid) return;
     pvFillTracks();   /* __WEB_FEED_UI_V4_1201__ */
+    pvRenderTracks(); /* __WEB_FIX_1201G__ 赛道分类条 */
     const base=pvBaseList();
-    /* hero 统计：全部条数 / 赛道数 / 最新数据日期（全从真实数据算，不造假数） */
-    const latest=base.reduce(function(m,x){ return String(x.dataDate||'')>m?String(x.dataDate||''):m; },'');
-    const trkSet={}; base.forEach(function(x){ const t=String(x.track||'').trim(); if(t) trkSet[t]=1; });
+    /* __WEB_FIX_1201G__ 12-01 胜元：「全部87，长文63，剩下的去哪了？」
+       根因：hero 总数与「全部长文」chip 用的是 base.length（含贴图），
+       而卡片列表按 pvFilter 把贴图排除了 —— 两个数字必然对不上，看着像丢了条目。
+       现在统一成**可见长文集**（article + unknown），并把贴图条数单独说清楚。 */
+    const liteSet=base.filter(function(x){ const f=feedFormOf(x); return f!=='sticker'; });
+    const stkSet=base.filter(function(x){ return feedFormOf(x)==='sticker'; });
+    const latest=liteSet.reduce(function(m,x){ return String(x.dataDate||'')>m?String(x.dataDate||''):m; },'');
+    const trkSet={}; liteSet.forEach(function(x){ const t=String(x.track||'').trim(); if(t) trkSet[t]=1; });
     const stT=document.getElementById('pv-st-total'), stK=document.getElementById('pv-st-tracks'), stL=document.getElementById('pv-st-latest');
-    if(stT) stT.textContent=String(base.length);
+    if(stT) stT.textContent=String(liteSet.length);
     if(stK) stK.textContent=String(Object.keys(trkSet).length);
     if(stL) stL.textContent=latest?latest.slice(5).replace('-','/'):'—';
-    /* chip 计数 */
-    const cA=base.length;
-    const cArt=base.filter(function(x){ const f=feedFormOf(x); return f==='article'||f==='unknown'; }).length;
-    const cStk=base.filter(function(x){ return feedFormOf(x)==='sticker'; }).length;
-    const cOri=base.filter(function(x){ return String(x.mode||'').indexOf('原创')>=0; }).length;
+    /* chip 计数：全部长文 = 长文集（含 unknown），长文 = 严格的 article */
+    const cAll=liteSet.length;
+    const cArt=liteSet.filter(function(x){ return feedFormOf(x)==='article'; }).length;
+    const cOri=liteSet.filter(function(x){ return String(x.mode||'').indexOf('原创')>=0; }).length;
     const set=function(k,v){ const el=document.getElementById('pv-c-'+k); if(el) el.textContent=String(v); };
-    set('all',cA); set('article',cArt); set('sticker',cStk); set('ori',cOri);
+    set('all',cAll); set('article',cArt); set('ori',cOri);
+    /* 贴图条数明写出来，避免「剩下的去哪了」 */
+    let note=document.getElementById('pv-note');
+    if(!note){ note=document.createElement('p'); note.id='pv-note'; note.className='pv-note';
+      const tw=document.getElementById('pv-tracks'); if(tw&&tw.parentNode) tw.parentNode.insertBefore(note,tw.nextSibling); }
+    if(note){
+      const parts=['长文 '+cAll+' 篇'+(Object.keys(trkSet).length?(' · '+Object.keys(trkSet).length+' 个赛道'):'')];
+      if(stkSet.length) parts.push('<b>另有 '+stkSet.length+' 条贴图内容在「贴图号」板块</b>');
+      note.innerHTML=parts.join(' · ');
+    }
     /* 搜索（标题 / 账号 / 赛道） */
     let list=pvFilter(base);
     if(_pvQ) list=list.filter(function(x){

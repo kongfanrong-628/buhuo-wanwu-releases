@@ -607,8 +607,9 @@
       watchCount: hpCount(r.watch_count),
       userName: r.user_name, publicTime: r.public_time, dataDate: r.data_date,
       serverVersion: r.server_version,
-      /* 2026-12-01 两渠道标记：这条来自开发者/主理人用发卡工具同步的云端公域主库 */
-      source: '公域同步'
+      /* 2026-12-01 两渠道标记：公域 = 开发者用发卡工具同步的云端主库 + 随包公域历史基线；
+         用户自抓（本机 localStorage）在 wfAdd 里另标「本机抓取」。respect 服务端标签。 */
+      source: r.source || '公域同步'
     };
   }
 
