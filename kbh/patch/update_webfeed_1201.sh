@@ -31,8 +31,28 @@ cp -a web/adapter.js "$BAK_TAG.adapter.js"
 echo "backup: $BAK_TAG.index.html ($(wc -c < "$BAK_TAG.index.html") bytes) / $BAK_TAG.adapter.js ($(wc -c < "$BAK_TAG.adapter.js") bytes)"
 
 echo "download ..."
-curl -fsSL --max-time 300 -o "$TMP_I" "$BASE/index.html" || { echo "FAIL: index.html 下载失败"; exit 1; }
-curl -fsSL --max-time 300 -o "$TMP_A" "$BASE/adapter.js" || { echo "FAIL: adapter.js 下载失败"; exit 1; }
+# 🔴 2026-12-01 事故修复：原来只走 jsDelivr 单源 + --max-time 300。
+# 服务器到 jsDelivr 的大文件通道被限速，1.65MB 的 index.html 卡满 299s 后 (28) 超时，
+# 白白空等 5 分钟且必须重来。改成多镜像依次回退 + 单源限时 60s，第一个 sha 对上的就用。
+DL_OK=0
+for B in \
+  "https://gh-proxy.com/https://raw.githubusercontent.com/kongfanrong-628/buhuo-wanwu-releases/$SRC_SHA/kbh/patch" \
+  "$BASE" \
+  "https://gcore.jsdelivr.net/gh/kongfanrong-628/buhuo-wanwu-releases@$SRC_SHA/kbh/patch" \
+  "https://testingcf.jsdelivr.net/gh/kongfanrong-628/buhuo-wanwu-releases@$SRC_SHA/kbh/patch" \
+  "https://raw.githubusercontent.com/kongfanrong-628/buhuo-wanwu-releases/$SRC_SHA/kbh/patch" ; do
+  echo "  try $B"
+  if curl -fsSL --max-time 60 --connect-timeout 8 -o "$TMP_I" "$B/index.html" 2>/dev/null \
+     && curl -fsSL --max-time 60 --connect-timeout 8 -o "$TMP_A" "$B/adapter.js" 2>/dev/null ; then
+    if [ "$(sha256sum "$TMP_I" | awk '{print $1}')" = "$WANT_INDEX" ] \
+       && [ "$(sha256sum "$TMP_A" | awk '{print $1}')" = "$WANT_ADAPTER" ] ; then
+      DL_OK=1; echo "  got from: $B"; break
+    else
+      echo "  sha mismatch, try next"
+    fi
+  fi
+done
+[ "$DL_OK" = "1" ] || { echo "FAIL: 所有镜像都没拿到正确文件，线上未动"; rm -f "$TMP_I" "$TMP_A"; exit 1; }
 
 GOT_I=$(sha256sum "$TMP_I" | awk '{print $1}')
 GOT_A=$(sha256sum "$TMP_A" | awk '{print $1}')
