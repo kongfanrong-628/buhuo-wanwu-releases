@@ -3811,7 +3811,8 @@ body[data-skin="night"] .bw-tag{background:#253038}
 #sticker-plaza .sp-hero h2{margin:6px 0 5px;font-size:27px;font-weight:800;color:var(--text);line-height:1.15}
 #sticker-plaza .sp-hero h2 em{font-style:normal;color:var(--pri)}
 #sticker-plaza .sp-hero p{margin:0;font-size:11px;color:var(--text-2)}
-#sticker-plaza .sp-stats{display:flex;gap:24px}
+#sticker-plaza .sp-hero>div:first-child{flex:1;min-width:0}
+#sticker-plaza .sp-stats{display:flex;gap:14px;flex:0 0 auto;flex-wrap:wrap}
 #sticker-plaza .sp-stat{text-align:right}
 #sticker-plaza .sp-stat b{display:block;font-size:22px;color:var(--text);line-height:1.1}
 #sticker-plaza .sp-stat span{font-size:9px;letter-spacing:.12em;color:var(--text-3)}
@@ -20953,7 +20954,10 @@ document.addEventListener('click', async function(e){
     //   ③ 收藏文章（存下来的素材，能一键转创作）
     // 对标拆解 / 本地免费抓取 / 每日热点 / 数据源自检 / 趋势看板 / 社媒洞察 全部下线。
     // 只隐藏不删 DOM —— 这些块里的事件仍绑在节点上，删了会连带打断别人的初始化。
-    const KEEP=['rf-desk','insp-cards'];
+    /* __WEB_FIX_1201D__ 12-01：榜单容器 12-01 起就挂在灵感库 DOM 里，
+       必须加进 KEEP，否则下面的统一隐藏会给它写上 style.display='none'，
+       搬进 insp-box 之后仍然看不见（真浏览器实测：详情标题在、面板空白）。 */
+    const KEEP=['rf-desk','insp-cards','plat-rank-board'];
     Array.from(panel.children).forEach(el=>{
       if(el.classList&&(el.classList.contains('module-header')||el.classList.contains('prof-slot'))) return;
       if(KEEP.indexOf(el.id)>=0) return;
