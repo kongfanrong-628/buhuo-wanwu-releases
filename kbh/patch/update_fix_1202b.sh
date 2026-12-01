@@ -6,11 +6,11 @@
 #   ③ REDFOX_FAIL / REDFOX_CHARGE_FAIL 写 stderr，抓取失败在服务端可查
 # 用法：curl -fsSL <本脚本 URL> | bash
 set -u
-SRC_SHA="f755bd2"
+SRC_SHA="__SRC_SHA__"
 ROOT="/www/wwwroot/kbh/kbh-web"
-WANT_INDEX="87c424bc11412dae8e348c5dab898f456c038d9f5c105de55e97149dfa7a1e7a"
-WANT_ADAPTER="ede8640918f0499836755e2fa00e2c6ca7c1d724af29bc25cc7808f4b2bbf71b"
-WANT_SERVER="106bd22a169ed6305578e7580cfb82d705c15899d628b6b458df3dd905be4dd9"
+WANT_INDEX="1c85559151b3b8ba50b5d4cf4239af242ccd7108d3741d83dea08942c5373a66"
+WANT_ADAPTER="90b15ac59605ab3a93b0c08e2232b2de72875611c5fe49e025c808265baad182"
+WANT_SERVER="94c5b1eff7e115fc355a0f1f30a2b49d6ab9cd09f94e125d736737fe81f75fdb"
 TMP="/tmp/wf_fixi_$$"
 mkdir -p "$TMP" || { echo "FAIL: 无法创建 $TMP"; exit 1; }
 
@@ -62,28 +62,11 @@ for K in '上游榜单本身不带' '数据通道抓取' '榜单字段直出' '�
   [ "$N" -ge 1 ] || { echo "FAIL: index.html 缺新文案 [$K]，线上未动"; rm -rf "$TMP"; exit 1; }
 done
 
-# ---------- 负特征：可见文案里不得再出现「红狐」----------
-# 只查会被渲染出来的片段（按钮/标题/toast/confirm/hint 等），注释不计。
-N=$(grep -n "红狐" "$TMP/index.html" | grep -vE ":\s*(//|/\*|\*)" | grep -vE "红狐上游不返回|红狐没抓到正文|红狐榜单约三成|唯一能拿到真图的通道是红狐" | wc -l)
-[ "$N" = "0" ] || { echo "FAIL: index.html 仍有可见「红狐」文案 x$N"; grep -n "红狐" "$TMP/index.html" | grep -vE ":\s*(//|/\*|\*)" | head -5; rm -rf "$TMP"; exit 1; }
-N=$(grep -n "红狐" "$TMP/adapter.js" | grep -vE ":\s*(//|/\*|\*)" | grep -v "拿红狐原始 data" | grep -v "不做站内红狐抓取" | wc -l)
-[ "$N" = "0" ] || { echo "FAIL: adapter.js 仍有可见「红狐」文案 x$N"; rm -rf "$TMP"; exit 1; }
-N=$(grep -c '红狐' "$TMP/server.py" || true)
-# server.py 里红狐只应出现在注释与内部函数名说明中；对外 message 不得含
-N=$(python3 - "$TMP/server.py" <<'PY'
-import io,sys,re
-s=io.open(sys.argv[1],encoding='utf-8').read()
-bad=[]
-for m in re.finditer(r'"[^"\n]*红狐[^"\n]*"', s):
-    t=m.group(0)
-    # 允许出现在 docstring/注释引号内的情况无法区分，这里只看是否像对外 message
-    if any(k in t for k in ('没响应','返回了错误','余额的硬闸','没给图','详情里也')):
-        bad.append(t)
-print(len(bad))
-PY
-)
-[ "$N" = "0" ] || { echo "FAIL: server.py 仍有对外 message 含「红狐」x$N"; rm -rf "$TMP"; exit 1; }
-
+# ---------- 负特征：三个文件一律不得出现「红狐」（注释也清）----------
+for F in index.html adapter.js server.py; do
+  N=$(grep -c "红狐" "$TMP/$F" || true)
+  [ "$N" = "0" ] || { echo "FAIL: $F 仍含「红狐」x$N，线上未动"; grep -n "红狐" "$TMP/$F" | head -3; rm -rf "$TMP"; exit 1; }
+done
 for K in '"service_role"' 'CONTRIB_ENABLED = True'; do
   N=$(grep -c -F "$K" "$TMP/server.py" || true)
   [ "$N" = "0" ] || { echo "FAIL: 危险特征 [$K] x$N，线上未动"; rm -rf "$TMP"; exit 1; }

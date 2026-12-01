@@ -69,7 +69,7 @@ except Exception as e:
 
 # 不对外暴露的路径前缀（真实文件名 / 目录名，一律小写比较）
 DENY_DIRS = ("fetcher", ".workbuddy", ".git", ".svn", "node_modules", "__pycache__")
-# 2026-11-27：补 .key —— 根目录 _redfox.key 存的是红狐接口密钥，原来不在黑名单里，
+# 2026-11-27：补 .key —— 根目录 _redfox.key 存的是上游接口密钥，原来不在黑名单里，
 # 线上可以直接 GET /_redfox.key 下载。任何 .key/.pem 都是凭证，一律不外发。
 DENY_EXT = (".py", ".bak", ".log", ".env", ".psd", ".sql", ".key", ".pem", ".p12")
 # 精确挡掉这几个名字（.txt 本身要放行，站内有下载说明文本）
@@ -309,7 +309,7 @@ IMG_HOSTS = (
     "snssdk.com",
     "wx.qlogo.cn",
     "findermp.video.qq.com",
-    # 红狐自己的图片 CDN：榜单头像/封面大多走这个（sns-avatar-qc-ae.rednotecdn.com），
+    # 上游自己的图片 CDN：榜单头像/封面大多走这个（sns-avatar-qc-ae.rednotecdn.com），
     # 不加的话「找对标 / 体检」的头像全裂 403。
     "rednotecdn.com",
     # 小红书新版封面域名是 .net（sns-img-hw.xhscdn.net），和 .com 不是同一个后缀
@@ -333,7 +333,7 @@ AIHOT_PATHS = (
 )
 _aihot_cache = {"ts": 0.0, "data": None}   # 5 分钟内存缓存，减轻上游压力
 
-# ---------------------------------------------------------------- 红狐网关
+# ---------------------------------------------------------------- 上游网关
 # 2026-11-02：爆款情报（/api/redfox）。
 # 铁律：密钥只在服务端环境变量里，前端永远只调同源 /api/redfox。
 # 动作白名单 = 唯一可信来源，前端传 action，绝不接受前端传任意 path（否则等于开放代理）。
@@ -637,7 +637,7 @@ except Exception as e:  # noqa: BLE001
 
 # 动作 → 扣多少积分（🔴 服务端唯一真相源，绝不接受前端传价）
 #
-# 🔴 为什么多数是 5 分：红狐按 **request 次数** 计费，而「账号体检」这种动作
+# 🔴 为什么多数是 5 分：上游按 **request 次数** 计费，而「账号体检」这种动作
 # 前端要连调 2–3 个接口（账号信息 → 作品列表 → 可能补详情）。如果每个接口
 # 都按 10 分收，用户看到"体检 10 分"却实扣 20–30 分，必然投诉。
 # 所以：**单次接口一律 5 分**，体检类由前端标注"约 10–15 分，按实际调用扣"。
@@ -645,7 +645,7 @@ except Exception as e:  # noqa: BLE001
 # 0 分 / 不占额度的例外：
 #  - audio_result / sph_result：异步任务的结果轮询（前端最多轮询 20 次），
 #    既不该重复收费，也不该把当天额度耗光。
-#  - 违禁词**不在此列**：会员站没有本机词库，走红狐就得花站长的钱，
+#  - 违禁词**不在此列**：会员站没有本机词库，走上游就得花站长的钱，
 #    所以照样 5 分、照样占额度。（写作工坊那边有本机词库，是另一套免费实现）
 REDFOX_POINTS = {
     "audio_result": 0, "sph_result": 0,
@@ -664,7 +664,7 @@ _redfox_used = {}      # "uid|YYYYMMDD" -> 次数
 _redfox_lock = threading.Lock()
 
 # 账号体检聚合计费：一次体检 = 一个 session，整次只扣一次（完整版 20 / 轻量版 10），
-# 内部多次红狐调用不再逐笔扣。session 带 60s 过期防重放薅羊毛。
+# 内部多次上游调用不再逐笔扣。session 带 60s 过期防重放薅羊毛。
 _checkup_sessions = {}
 def _checkup_first(sid):
     now = time.time()
@@ -1217,7 +1217,7 @@ def _charge(token, action, points):
     """先扣分再调上游。返回 {ok, log_id, balance} 或 {ok:False, payload}。
 
     用 kg_pay_ticket 而不是 kg_consume_credit：前者**必定返回 log_id**，
-    没这个 id 就没法在红狐失败时退分。签出来的票不用，浪费无害。
+    没这个 id 就没法在上游失败时退分。签出来的票不用，浪费无害。
     """
     if points <= 0:
         return {"ok": True, "log_id": None, "balance": None, "free": True}
@@ -2079,17 +2079,17 @@ class Handler(SimpleHTTPRequestHandler):
         return {"ok": True, "items": items}
 
     # ---------------------------------------------------------------- 图片代理
-    # ---------------------------------------------------------------- 红狐网关
+    # ---------------------------------------------------------------- 上游网关
     def _do_redfox(self, action, params, tier="member", token="", session=None, session_tier=None):
-        """把前端的一个「功能动作」翻译成红狐的真实 path 并转发。
+        """把前端的一个「功能动作」翻译成上游的真实 path 并转发。
 
         五条设计红线（每条都是踩过或会踩的坑）：
           1. 只认白名单里的 action，绝不接受前端传任意 path —— 否则本站就是开放代理；
           2. path 里带 {suffix} 的必须由平台名替换（文档列表页是截断版，照抄全 404）；
           3. 🔴 **必须带用户 token 才给数据**。旧版只看 IP 额度、不验身份，
-             任何脚本 curl 一下就能白嫖站长付钱的红狐余额；
+             任何脚本 curl 一下就能白嫖站长付钱的上游余额；
           4. 🔴 **先扣分、再调上游**。反过来的话并发 10 个请求能刷成负余额；
-          5. code != 2000 一律 ok=False，并**自动退分**（红狐失败不计费，站内扣了必须退）。
+          5. code != 2000 一律 ok=False，并**自动退分**（上游失败不计费，站内扣了必须退）。
         """
         act = REDFOX_ACTIONS.get(action)
         if not act:
@@ -2155,7 +2155,7 @@ class Handler(SimpleHTTPRequestHandler):
         log_id = charged.get("log_id")
         balance = charged.get("balance")
 
-        # ④ 调红狐
+        # ④ 调上游
         body = {k: v for k, v in body.items() if v not in (None, "")}
         url = REDFOX_API + path
         headers = {"REDFOX_API_KEY": key}

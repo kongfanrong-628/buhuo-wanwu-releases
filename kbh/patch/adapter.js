@@ -145,7 +145,7 @@
      链路：前端 refresh-async/refresh-status（页面原样不动）
         → 本模块拼 action+params → 同源 POST /api/redfox（会员站代理，
           服务端验 token + 扣积分 + 失败退分）
-        → 拿红狐原始 data → 按桌面端 app/core/redfox_feed.py 同一套字段归一化
+        → 拿上游原始 data → 按桌面端 app/core/redfox_feed.py 同一套字段归一化
         → 写 localStorage（网页端没有本地库存）→ 并入 /api/feed/library。
 
      三条硬规矩：
@@ -1621,7 +1621,7 @@
     '#mod-cockpit,#nav-cockpit,[data-module="cockpit"],[data-mod="cockpit"],' +
     '.pv-ni[data-mod="cockpit"],.pv-ng:has(.pv-ni[data-mod="cockpit"]){display:none !important}' +
     /* 🔴 2026-11-27 胜元拍板：热点广场走「本地抓取 → 云端 → 网页端同步」只读口径，
-       不做站内红狐抓取/不扣积分。以下几个按钮在网页端走断链端点（/api/feed/detail、
+       不做站内抓取/不扣积分。以下几个按钮在网页端走断链端点（/api/feed/detail、
        /api/feed/refresh-async、/api/feed/enrich-covers），点了只会失败或误导「已扣5分」，
        统一隐藏；「查看全部/一键同款/二创」保留（都是本地库存 0 分）。 */
     '[data-plat-act="rewrite"],[data-feed-act="fix-all"],' +
