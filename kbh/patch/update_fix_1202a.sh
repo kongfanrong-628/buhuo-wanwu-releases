@@ -6,10 +6,10 @@
 #      adapter 把 /api/cloud/status、/api/image/billing 从静态假数据改为真查
 # 用法：curl -fsSL <本脚本 URL> | bash
 set -u
-SRC_SHA="7c74ee0"
+SRC_SHA="__SRC_SHA__"
 ROOT="/www/wwwroot/kbh/kbh-web"
 WANT_INDEX="0bec0633192246ab022a81f86b0be72cecca719296f6b6195624af4419868288"
-WANT_ADAPTER="6224de0401457313e92b1916ea732c48a9a782737da4070333fda6f428a55f6a"
+WANT_ADAPTER="c6fe0a9d0dce59fb65562e2e0e33ce83515206883b174bd22a7482f35bb35f7a"
 WANT_SERVER="8a74dab4531eb5a5ed261f507d23e320c53555f49e4b298e55dbb2c7904b8f4d"
 TMP="/tmp/wf_fixh_$$"
 mkdir -p "$TMP" || { echo "FAIL: 无法创建 $TMP"; exit 1; }

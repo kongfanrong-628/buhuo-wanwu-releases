@@ -493,12 +493,21 @@
       headers: { "x-user-token": tok }, cache: "no-store"
     }).then(function (r) { return r.json(); });
   }
+  function authRaw() {
+    try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) { return null; }
+  }
   function cloudStatus() {
     var tok = window.__wbToken();
     var a = authLoad();
     if (!tok) {
-      return Promise.resolve({ logged_in: false, balance: null,
-        username: a ? (a.u || "") : "", membership: {}, expired: false });
+      /* 🔴 2026-12-02：authLoad() 对「过期」和「没登录」都返回 null，
+         界面于是把「刚登录过、token 2 小时到期」显示成「未登录」，
+         用户会一直以为自己登着、只觉得积分不出来。这里区分开：
+         有记录但已过期 → expired:true，前端显示「已过期，去重新登录」。 */
+      var raw = authRaw();
+      var expired = !!(raw && raw.t && raw.e && raw.e < Math.floor(Date.now() / 1000) + 60);
+      return Promise.resolve({ logged_in: false, expired: expired, balance: null,
+        username: (raw && raw.u) || "", membership: {} });
     }
     return cloudCredits(tok).then(function (d) {
       d = d || {};
