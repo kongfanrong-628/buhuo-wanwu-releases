@@ -51,8 +51,10 @@ done
 # ---------- 正特征 ----------
 N=$(grep -c -F '.feed-lb-img{width:100%;height:auto;object-fit:contain' "$TMP/index.html" || true)
 [ "$N" -ge 1 ] || { echo "FAIL: index.html 整套图未改为 contain，线上未动"; rm -rf "$TMP"; exit 1; }
-N=$(grep -c -F 'aspect-ratio:3/4;object-fit:cover' "$TMP/index.html" || true)
-[ "$N" = "0" ] || { echo "FAIL: 仍有 aspect-ratio:3/4+cover 裁切规则 x$N"; rm -rf "$TMP"; exit 1; }
+# 只针对 feed 系列（热点广场首图 / 整套图 / 详情封面）。
+# ⚠️ 贴图模板库那两处 aspect-ratio:3/4+cover 是设计上的统一缩略图，不是抓取内容，别误伤。
+N=$(grep -c -E '\.(feed-lb-img|feed-cover|vp-cover img)[^{]*\{[^}]*object-fit:\s*cover' "$TMP/index.html" || true)
+[ "$N" = "0" ] || { echo "FAIL: feed 系列仍有 object-fit:cover 裁切 x$N"; rm -rf "$TMP"; exit 1; }
 for K in 'function cloudStatus()' 'path === "/api/cloud/status"' 'path === "/api/image/billing"' \
          '/api/cloud/credits' ; do
   N=$(grep -c -F "$K" "$TMP/adapter.js" || true)
