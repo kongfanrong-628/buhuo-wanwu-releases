@@ -40,6 +40,9 @@
     } catch (e) { return ""; }
   }
   window.__wbToken = function () { if (!_token) _token = readToken(); return _token; };
+  /* 网页端标记：index.html 里个别文案要按端区分（例：抓取结果在网页端只存本机浏览器，
+     桌面端才是永久入库）。桌面端不加载本文件，拿不到这个标记，文案不会变。 */
+  window.__FU_WEB = true;
 
   // ---------- 2) 门禁绕过 ----------
   // 桌面端 frgBoot() 在脚本底部同步调用，必须在它之前把 localStorage 标记设好。
@@ -133,6 +136,299 @@
   var WEB_FETCH_MSG = "网页端不做站内抓取（抓取要调红狐通道并扣积分，只在桌面客户端执行）。"
     + "客户端抓一轮后会自动同步到这里的「热点广场」，网页端可以直接浏览、二创。"
     + "本地合规检测请用左侧「内容质检」模块。";
+
+  /* ══════════════════════════════════════════════════════════════════════
+     网页端站内抓取 · __WEB_FEED_FETCH_1201__
+     需求（2026-12-01 胜元）：「网页端需要站内抓取（用户指定赛道抓取的重要功能）」。
+
+     链路：前端 refresh-async/refresh-status（页面原样不动）
+        → 本模块拼 action+params → 同源 POST /api/redfox（会员站代理，
+          服务端验 token + 扣积分 + 失败退分）
+        → 拿红狐原始 data → 按桌面端 app/core/redfox_feed.py 同一套字段归一化
+        → 写 localStorage（网页端没有本地库存）→ 并入 /api/feed/library。
+
+     三条硬规矩：
+       ① 没登录就说没登录，绝不用空列表冒充「榜单还没出」；
+       ② 空榜 / 上游失败如实回传，不伪造条目；
+       ③ localStorage 只在本机本浏览器有效，换设备会丢 —— 提示里要说清。
+     ══════════════════════════════════════════════════════════════════════ */
+  var _wfNativeFetch = window.fetch.bind(window);
+  /* 与桌面端 index.html 的 FEED_TRACKS 同一份（21 个上游真实赛道） */
+  var WEB_FEED_TRACKS = ["人文资讯", "知识百科", "健康养生", "时尚潮流", "乐活生活",
+    "旅游出行", "搞笑幽默", "情感心理", "体育娱乐", "美容美体", "文摘精选", "财富理财",
+    "科技数码", "科技AI", "创投商业", "汽车交通", "房产楼市", "职场发展", "教育考试",
+    "学术研究", "企业品牌"];
+  var WEB_FEED_LABEL = { all: "全量", track: "指定赛道", keyword: "关键词",
+                         original: "原创爆款", ai: "AI垂类" };
+  var WEB_FEED_KEY = "wb_feed_extra_v1";
+  var _WEB_FEED_JOB = null;
+
+  function wfPad(n) { return (n < 10 ? "0" : "") + n; }
+  /* 万物榜单 T+1：18:30 后昨日数据才发布，之前退到前天，避免抓空（同 _yesterday） */
+  function wfDay() {
+    var now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+    var back = (mins >= 18 * 60 + 30) ? 1 : 2;
+    var d = new Date(now.getTime() - back * 86400000);
+    return d.getFullYear() + "-" + wfPad(d.getMonth() + 1) + "-" + wfPad(d.getDate());
+  }
+  /* 替代 Python 的 md5(oriUrl)[:12]；只当去重/详情定位的 id 用，不需要密码学强度 */
+  function wfHash(s) {
+    var h = 2166136261 >>> 0, t = String(s || "");
+    for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ("00000000" + h.toString(16)).slice(-8);
+  }
+  function wfItemId(u) { return wfHash(u).slice(0, 12); }
+  /* 抄 app/core/redfox_feed.py::_clean_text：贴图条目的 summary 常是模板 HTML 属性，
+     不清就是满屏 &quot; / data-xxx=。清完剩不下像样中文就返回空（宁缺毋滥）。 */
+  function wfCleanText(s) {
+    if (!s) return "";
+    var t = String(s);
+    t = t.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+         .replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
+    t = t.replace(/\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\n|\\r|\\t/g, " ");
+    t = t.replace(/<[^>]+>/g, " ");
+    t = t.replace(/\bdata-[a-zA-Z-]+\s*=\s*("[^"]*"|'[^']*'|\S+)/g, " ");
+    t = t.replace(/\bstyle\s*=\s*("[^"]*"|'[^']*'|\S+)/g, " ");
+    t = t.replace(/\b[a-zA-Z-]+\s*:\s*#[0-9a-fA-F]{3,8}\b/g, " ");
+    t = t.replace(/#[0-9a-fA-F]{6,8}\b/g, " ");
+    t = t.replace(/["';=]+/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+    var n = (t.match(/[\u4e00-\u9fa5A-Za-z0-9]/g) || []).length;
+    return n < 5 ? "" : t;
+  }
+  function wfField(o, k, d) {
+    var v = o ? o[k] : undefined;
+    if (v === undefined || v === null) return (d === undefined ? "" : d);
+    return v;
+  }
+  function wfHttp(u) { return typeof u === "string" && /^https?:\/\//i.test(u); }
+
+  /* 与 feed_seed.json / 桌面端 _ITEM_FIELDS 对齐；多写两个：mode(来源)、dataDate(日期) */
+  var WF_FIELDS = ["oriUrl", "title", "summary", "coverUrl", "thumbnail", "clicksCount",
+    "shareCount", "likeCount", "userName", "publicTime", "orderNum", "photoId",
+    "originalFlag", "fans", "content", "track", "commentCount", "watchCount"];
+
+  function wfNormRank(raw, mode, day) {
+    var it = {}, i, k;
+    for (i = 0; i < WF_FIELDS.length; i++) { k = WF_FIELDS[i]; it[k] = wfField(raw, k); }
+    it.summary = wfCleanText(it.summary);
+    it.id = wfItemId(String(it.oriUrl));
+    it.mode = WEB_FEED_LABEL[mode] || mode;
+    it.dataDate = day || "";
+    it.source = "网页端抓取";
+    if (typeof it.content === "string" && it.content.length > 3000) {
+      it.content = it.content.slice(0, 3000);   // localStorage 容量有限，二创前 3000 字够用
+    }
+    return it;
+  }
+  function wfNormKeyword(raw, mode, day) {
+    var it = wfNormRank(raw, mode, day);
+    it.oriUrl = wfField(raw, "workUrl") || wfField(raw, "sourceUrl") || "";
+    it.userName = wfField(raw, "author", it.userName);
+    it.clicksCount = wfField(raw, "readCount", it.clicksCount);
+    it.publicTime = wfField(raw, "publishTime", it.publicTime);
+    it.coverUrl = "";                            // 实测关键词结果 0/20 全无封面
+    it.id = wfItemId(String(it.oriUrl));
+    return it;
+  }
+  function wfNormAi(raw, mode, day) {
+    var it = wfNormRank(raw, mode, day);
+    it.oriUrl = wfField(raw, "url") || "";
+    it.publicTime = wfField(raw, "gmtCreate", it.publicTime);
+    it.summary = wfCleanText(it.summary || wfField(raw, "memo") || wfField(raw, "topic"));
+    it.shareCount = wfField(raw, "shareCount", it.shareCount);
+    it.likeCount = wfField(raw, "likeCount", it.likeCount);
+    it.commentCount = wfField(raw, "commentCount", it.commentCount);
+    it.id = wfItemId(String(it.oriUrl));
+    return it;
+  }
+
+  /* 同源 /api/redfox：会员站通用代理（白名单 action、服务端扣分、失败退分） */
+  function wfRedfox(action, params) {
+    var tok = window.__wbToken();
+    if (!tok) {
+      return Promise.resolve({ ok: false, error: "need_login",
+        message: "请先登录会员账号（右上角登录），登录后按次扣积分抓取" });
+    }
+    return _wfNativeFetch("/api/redfox", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-user-token": tok },
+      body: JSON.stringify({ action: action, params: params || {}, tier: "member" })
+    }).then(function (r) { return r.json(); })
+      .catch(function (e) {
+        return { ok: false, error: "network",
+                 message: "代理连不上（" + ((e && e.name) || "Error") + "）" };
+      });
+  }
+
+  /* 对应桌面端 redfox_feed.rank()：同样的 mode → action/params 映射 */
+  function wfRank(mode, keyword, track, dataDate, onStage) {
+    var stage = onStage || function () {};
+    var day = String(dataDate || "").replace(/^\s+|\s+$/g, "") || wfDay();
+    var kw = String(keyword || "").replace(/^\s+|\s+$/g, "");
+    var tr = String(track || "").replace(/^\s+|\s+$/g, "");
+    if (mode === "keyword" && !kw) {
+      return Promise.resolve({ success: false, error: "关键词不能为空" });
+    }
+    var action, params, norm;
+    if (mode === "ai") {
+      action = "gzh_search_ai";
+      params = { keyword: kw || "人工智能", pageNum: 1, pageSize: 30 };
+      norm = wfNormAi;
+    } else if (mode === "keyword") {
+      action = "gzh_search_work";
+      params = { keyword: kw, pageNum: 1, pageSize: 20 };
+      norm = wfNormKeyword;
+    } else if (mode === "original") {
+      action = "gzh_rank_original";
+      params = { type: "总排名", startDate: day, endDate: day };
+      norm = wfNormRank;
+    } else {
+      action = "gzh_rank_10w";
+      params = { type: (mode === "track" ? (tr || WEB_FEED_TRACKS[0]) : "总排名"),
+                 startDate: day, endDate: day };
+      norm = wfNormRank;
+    }
+    stage(18, "万物正在检索「" + (WEB_FEED_LABEL[mode] || mode) + "」（这一步最慢，约 15~25 秒）…");
+    return wfRedfox(action, params).then(function (res) {
+      if (!res || res.ok === false) {
+        var blob = String((res && res.error) || "") + " " + String((res && res.message) || "");
+        var needLogin = /NOT_SIGNED_IN|need_login|登录|凭证|积分/.test(blob);
+        return { success: false, needLogin: needLogin, items: [], count: 0,
+                 error: (res && (res.message || res.error)) || "抓取失败" };
+      }
+      var data = res.data;
+      var list = Array.isArray(data) ? data
+               : ((data && Array.isArray(data.list)) ? data.list : []);
+      stage(72, "已返回 " + list.length + " 条，正在整理…");
+      var items = [], seen = {}, i, it;
+      for (i = 0; i < list.length; i++) {
+        if (!list[i] || typeof list[i] !== "object") continue;
+        it = norm(list[i], mode, day);
+        if (!wfHttp(it.oriUrl)) continue;
+        if (seen[it.oriUrl]) continue;
+        seen[it.oriUrl] = 1;
+        items.push(it);
+      }
+      if (!items.length && mode !== "keyword" && mode !== "ai") {
+        return { success: true, items: [], count: 0, empty: true, mode: mode, dataDate: day,
+                 notice: "这份榜单当前日期没有可用条目（上游返回为空）。库存里的旧内容保留；"
+                       + "可换赛道或更早日期重试。说明：上游只要受理就扣 5 积分，与是否抓到无关。" };
+      }
+      return { success: true, items: items, count: items.length, mode: mode, dataDate: day,
+               notice: (mode === "keyword"
+                        ? "关键词结果通常没有封面图，会显示为文字卡片" : "") };
+    });
+  }
+
+  function wfLoad() {
+    try {
+      var s = localStorage.getItem(WEB_FEED_KEY);
+      if (!s) return [];
+      var j = JSON.parse(s);
+      return (j && j.items && j.items.length) ? j.items : [];
+    } catch (e) { return []; }
+  }
+  function wfSave(items) {
+    /* 30 天滚动 + 最多 200 条，顺序与桌面端一致：新的在前 */
+    var keep = [], lim = Date.now() - 30 * 86400000, i, it, t;
+    for (i = 0; i < items.length && keep.length < 200; i++) {
+      it = items[i];
+      t = Date.parse(String(it.dataDate || "").replace(/-/g, "/"));
+      if (isFinite(t) && t < lim) continue;
+      keep.push(it);
+    }
+    try {
+      localStorage.setItem(WEB_FEED_KEY, JSON.stringify({ at: Date.now(), items: keep }));
+    } catch (e) {
+      /* 容量满（QuotaExceeded）：先丢正文再存，绝不因为存不下就让抓取白跑 */
+      var lite = [];
+      for (i = 0; i < keep.length; i++) {
+        var c = {};
+        for (var k in keep[i]) { if (k === "content") continue; c[k] = keep[i][k]; }
+        lite.push(c);
+      }
+      try { localStorage.setItem(WEB_FEED_KEY, JSON.stringify({ at: Date.now(), items: lite })); }
+      catch (e2) { /* 真存不下就只留内存，本轮仍能看到 */ }
+    }
+  }
+  function wfAdd(items) {
+    var old = wfLoad(), seen = {}, out = [], i;
+    for (i = 0; i < old.length; i++) {
+      if (seen[old[i].oriUrl]) continue;
+      seen[old[i].oriUrl] = 1; out.push(old[i]);
+    }
+    var added = 0;
+    for (i = 0; i < (items || []).length; i++) {
+      if (seen[items[i].oriUrl]) continue;
+      seen[items[i].oriUrl] = 1; out.unshift(items[i]); added++;
+    }
+    wfSave(out);
+    return { added: added, duplicate: Math.max(0, (items || []).length - added) };
+  }
+  /* 云端库存 + 本机抓取结果合并：前端只认一个库，两边都喂进去 */
+  function wfLibraryWithExtra(pulled) {
+    var extra = wfLoad();
+    if (!extra.length) return pulled || [];
+    var seen = {}, out = [], i, it;
+    for (i = 0; i < extra.length; i++) {
+      it = extra[i];
+      if (seen[it.oriUrl]) continue;
+      seen[it.oriUrl] = 1; out.push(it);
+    }
+    for (i = 0; i < (pulled || []).length; i++) {
+      it = pulled[i];
+      if (!it || seen[it.oriUrl]) continue;
+      seen[it.oriUrl] = 1; out.push(it);
+    }
+    return out;
+  }
+
+  function wfStartJob(mode, keyword, track, dataDate) {
+    var now = Date.now();
+    if (_WEB_FEED_JOB && _WEB_FEED_JOB.state === "running"
+        && now - _WEB_FEED_JOB.started < 180000) {
+      return { success: false, error: "已有一次抓取正在进行，请等它结束（约 20~30 秒）" };
+    }
+    var jid = "w" + now.toString(16);
+    var job = { id: jid, state: "running", pct: 6, stage: "已提交，正在向万物请求…",
+                count: 0, added: 0, duplicate: 0, error: "", notice: "", started: now };
+    _WEB_FEED_JOB = job;
+    wfRank(mode, keyword, track, dataDate, function (pct, st) {
+      job.pct = pct; job.stage = st;
+    }).then(function (r) {
+      if (!r || !r.success) {
+        job.state = "error"; job.pct = 100; job.stage = "抓取失败";
+        job.error = (r && r.needLogin ? "需要先登录会员账号（右上角登录后重试）：" : "")
+                  + String((r && r.error) || "抓取失败");
+        return;
+      }
+      job.pct = 86; job.stage = "写入本机库存…";
+      var m = wfAdd(r.items || []);
+      job.state = "done"; job.pct = 100; job.stage = "完成";
+      job.count = (r.items || []).length;
+      job.added = m.added; job.duplicate = m.duplicate;
+      job.notice = String(r.notice || "");
+      if (!r.empty && m.added === 0 && m.duplicate > 0) {
+        job.notice += (job.notice ? "；" : "")
+          + "这批条目浏览器里已经有了（榜单 T+1，明天 18:30 后再抓才有新的）";
+      }
+      if (!r.empty && m.added > 0) {
+        job.notice += (job.notice ? "；" : "")
+          + "结果存在本机浏览器（换设备/清缓存会丢），要永久入库请用桌面端再抓一次";
+      }
+    }).catch(function (e) {
+      job.state = "error"; job.pct = 100; job.stage = "抓取失败";
+      job.error = String((e && e.message) || e);
+    });
+    return { success: true, job_id: jid, async: true };
+  }
+  function wfJobStatus(jid) {
+    var j = _WEB_FEED_JOB;
+    if (!j || !jid || jid !== j.id) return { success: false, error: "任务不存在或已过期" };
+    return { success: true, id: j.id, state: j.state, pct: j.pct, stage: j.stage,
+             count: j.count, error: j.error, added: j.added, duplicate: j.duplicate,
+             notice: j.notice };
+  }
 
   function stubFor(path) {
     /* 🔴 2026-11-27：这两个必须是「按真实登录态」动态返回，不能用静态 stub。
@@ -260,10 +556,22 @@
       return _fetch(url.replace("/api/feed/img", "/api/img"), init);
     }
 
-    // 热点库存 → 云端 hotspot_item（网页端唯一数据源）
+    // 站内抓取（2026-12-01）：异步任务 + 轮询，协议与桌面端一致
+    if (path === "/api/feed/refresh-async") {
+      var _fbd = {};
+      try { _fbd = JSON.parse((init && init.body) || "{}"); } catch (e) {}
+      return Promise.resolve(jsonResp(wfStartJob(_fbd.mode || "all",
+        _fbd.keyword || "", _fbd.track || "", _fbd.data_date || "")));
+    }
+    if (path === "/api/feed/refresh-status") {
+      var _jm = /[?&]job_id=([^&]+)/.exec(url);
+      return Promise.resolve(jsonResp(wfJobStatus(_jm ? decodeURIComponent(_jm[1]) : "")));
+    }
+
+    // 热点库存 → 云端 hotspot_item + 本机抓取结果（网页端唯一数据源）
     if (path === "/api/feed/library") {
       return pullHotspots(false).then(function (items) {
-        return jsonResp({ success: true, items: items });
+        return jsonResp({ success: true, items: wfLibraryWithExtra(items) });
       });
     }
 
@@ -323,14 +631,9 @@
     var setBtns = document.querySelectorAll("#ws-set-btn");
     for (var s = 0; s < setBtns.length; s++) setBtns[s].style.display = "none";
 
-    // 热点广场的「抓取/刷新」按钮：网页端只读，去掉
-    var btns = document.querySelectorAll('button,a');
-    for (var j = 0; j < btns.length; j++) {
-      var t = (btns[j].textContent || "").trim();
-      if (/^(抓取|刷新榜单|立即抓取|全量抓取|更新榜单)$/.test(t)) {
-        btns[j].style.display = "none";
-      }
-    }
+    // 🔴 2026-12-01：原来这里把「抓取/刷新」按钮藏了（网页端只读）。
+    //    胜元拍板网页端要站内抓取 → 按钮必须露出来，抓取走 wfStartJob。
+    //    真不支持的（定时自动抓取）在 feed-auto 的 handler 里已单独拦。
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", trimMenu);

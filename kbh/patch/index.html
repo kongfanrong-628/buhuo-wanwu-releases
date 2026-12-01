@@ -1239,7 +1239,16 @@ body[data-view="module"][data-setwin="off"] #setwin[data-showtab="1"] .sw-tab{di
             <div class="pv-toggle on" id="pv-ratio"><div class="pv-switch"></div><span>原图比例</span></div>
           </div>
           <div class="pv-spacer"></div>
-          <div class="pv-status"><i></i>SYNC · 资讯由主理人统一同步</div>
+          <!-- __WEB_FEED_UI_V4_1201__ 抓取控件：默认「指定赛道」，补主理人没同步到的冷门赛道 -->
+          <div class="pv-grp"><span class="pv-grp-label">GRAB</span>
+            <select class="pv-select" id="pv-pmode" title="抓取方式">
+              <option value="track">指定赛道</option><option value="all">全量</option><option value="keyword">关键词</option></select>
+            <select class="pv-select" id="pv-ptrack" title="选一个赛道补抓"></select>
+            <input class="pv-select" id="pv-pkw" placeholder="关键词" style="width:92px" title="选关键词方式时填">
+            <button class="pv-chip" id="pv-grab" onclick="pvGrabFeed()" title="按次扣 5 积分">🔄 抓取（5 积分）</button>
+            <span id="pv-ptip" style="font-size:11px;color:var(--pv-ink2);min-width:0"></span>
+          </div>
+          <div class="pv-status"><i></i>SYNC · 主理人已同步最新 · 也能自己补抓</div>
         </div>
         <div class="pv-masonry" id="pv-grid"><div class="pv-empty">正在读取本地初始化库存…</div></div>
         <div class="pv-tail"><span id="pv-tail-txt">END OF FEED</span><button class="pv-load" id="pv-more" data-pv-act="more">加载更多 ↓</button></div>
@@ -18541,7 +18550,7 @@ document.addEventListener('click', async function(e){
   // 🔴 2026-11-10：加「科技AI」—— AI 垂类抓回来的内容归到这个赛道，
   //    否则标签栏没有入口，用户抓完 AI 内容找不到（原来被硬编码进「科技数码」）。
   const FEED_TRACKS=['人文资讯','知识百科','健康养生','时尚潮流','乐活生活','旅游出行','搞笑幽默','情感心理','体育娱乐','美容美体','文摘精选','财富理财','科技数码','科技AI','创投商业','汽车交通','房产楼市','职场发展','教育考试','学术研究','企业品牌'];
-  let _feedItems=[], _feedAuto={enabled:true,lastAutoFetch:''}, _feedMode='all';
+  let _feedItems=[], _feedAuto={enabled:true,lastAutoFetch:''}, _feedMode='track';  /* __WEB_FEED_UI_V4_1201__ 默认指定赛道：全量榜主理人已同步，用户自抓等于花钱买重复；补抓真正有用的场景是主理人没覆盖的冷门赛道 */
   let _feedQ='', _feedFDate='', _feedFMode='', _feedFSort='date', _feedDelegated=false;
   let _feedShowShells=false;   // 是否展开「无图无正文」的空壳条目（默认折叠）
   /* 🔴 2026-11-23（胜元）：长文与贴图共用同一份库存，只是两种呈现方式。
@@ -18891,6 +18900,8 @@ document.addEventListener('click', async function(e){
   function feedSetMode(m){
     _feedMode=m;
     document.querySelectorAll('#feed-seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+    /* __WEB_FEED_UI_1201__ 下拉框是抓取方式的真相源，别让变量和界面各说一套 */
+    var _pms=document.getElementById('feed-pmode'); if(_pms&&_pms.value!==m) _pms.value=m;
     const t=document.getElementById('feed-track'), k=document.getElementById('feed-keyword');
     if(t) t.disabled=(m!=='track'); if(k) k.disabled=(m!=='keyword'&&m!=='ai');
     /* 🔴 2026-11-25（胜元：「去除没必要显示的文字」）：抓取按钮已撤，
@@ -18906,6 +18917,10 @@ document.addEventListener('click', async function(e){
   }
 
   async function feedDoRefresh(){
+    /* __WEB_FEED_UI_1201__ 界面选的是赛道、变量还是 all → 会「看起来抓赛道、实际抓全量」。
+       扣 5 积分的动作绝不能有这种错位，所以每次抓取前先从下拉框同步一次。 */
+    const _pmEl=document.getElementById('feed-pmode');
+    if(_pmEl&&_pmEl.value) _feedMode=_pmEl.value;
     const kw=String((document.getElementById('feed-keyword')||{}).value||'').trim();
     const track=String((document.getElementById('feed-track')||{}).value||FEED_TRACKS[0]);
     const date=String((document.getElementById('feed-date')||{}).value||'');
@@ -18916,7 +18931,9 @@ document.addEventListener('click', async function(e){
       +'· 数据日期：'+(date||'最近可用日报（T+1 快照）')+'\n'
       +(_feedMode==='keyword'?'· ⚠️ 关键词结果通常没有封面图，会显示为文字卡片\n':'')
       +'· 三种方式互斥，一次只抓一种；想多抓请分次进行\n'
-      +'· 抓到的内容存入库存，保留 30 天，之后查看免费\n\n继续？';
+      +'· 抓到的内容存入库存，保留 30 天，之后查看免费\n'
+      +(window.__FU_WEB?'· ⚠️ 网页端抓取结果存在本机浏览器（换设备/清缓存会丢）；要永久入库请用桌面端\n':'')
+      +'\n继续？';
     if(!window.confirm(tip)) return;
     const btn=document.getElementById('feed-go');
     if(btn){btn.disabled=true;btn.textContent='抓取中…'}
@@ -19940,6 +19957,12 @@ document.addEventListener('click', async function(e){
       +'</span>'
       +'<button class="feed-btn'+(_arOn?' active':'')+'" onclick="h10ToggleAR()" title="开=按封面真实宽高比排（参差瀑布流）；关=统一 3:2 整齐">'
       +(_arOn?'🖼 原图比例':'📐 统一 3:2')+'</button>'
+      /* __WEB_FEED_UI_1201__ 长文两个榜的抓取入口恢复：网页端允许用户自己补抓，
+         没有这两个按钮，长文板块就只能看旧库存。 */
+      +'<span style="margin-left:8px;display:inline-flex;gap:6px;flex-wrap:wrap">'
+      +'<button class="feed-btn" data-h10-act="h10-refresh" data-h10-mode="original" title="原创爆款榜，自带全文与评论/在看数">🔄 抓原创爆款（5 积分）</button>'
+      +'<button class="feed-btn" data-h10-act="h10-refresh" data-h10-mode="all" title="10W+ 总榜（T+1 快照）">🔄 抓 10W+ 总榜（5 积分）</button>'
+      +'</span>'
       +'</div>';
     /* 🔴 列数变量挂在 #hot10-board 上（不在 .bw-list 内联），
        否则 h10SetCols 改不动——内联样式优先级高于容器变量。 */
@@ -20175,8 +20198,79 @@ document.addEventListener('click', async function(e){
       +'</div>'
     +'</article>';
   }
+  /* ══ __WEB_FEED_UI_V4_1201__ ══════════════════════════════════════════
+     v4 热点广场的抓取入口。
+     协议与桌面端完全一致：refresh-async 起任务 → refresh-status 轮询
+     → 抓完 loadHot10Board() 重拉库存（内部走 pvEnsure/pvRender 重画）。
+     adapter 已把这两个端点接到同源 /api/redfox（会员站代理，服务端扣分）。
+     ═════════════════════════════════════════════════════════════════════ */
+  function pvFillTracks(){
+    var s = document.getElementById('pv-ptrack');
+    if (!s || s.options.length) return;
+    s.innerHTML = FEED_TRACKS.map(function (t) {
+      return '<option>' + feedAttr(t) + '</option>';
+    }).join('');
+  }
+  function pvGrabFeed(){
+    var sel = document.getElementById('pv-pmode');
+    var tr = document.getElementById('pv-ptrack');
+    var kwEl = document.getElementById('pv-pkw');
+    var mode = (sel && sel.value) || 'track';
+    var kw = kwEl ? String(kwEl.value || '').replace(/^\s+|\s+$/g, '') : '';
+    var track = tr ? String(tr.value || '') : '';
+    if (mode === 'keyword' && !kw) { toast('请先填关键词', 'error'); return; }
+    var label = { all: '全量（10W+ 总榜）', track: '指定赛道「' + (track || '—') + '」',
+                  keyword: '关键词「' + kw + '」' }[mode] || mode;
+    if (!window.confirm('本次按【' + label + '】抓取，扣 5 积分。\n\n'
+      + '· 榜单 T+1：每日 18:30 后才出昨日数据，之前查到会是空的\n'
+      + '· 网页端抓取结果存在本机浏览器（换设备/清缓存会丢）；要永久入库请用桌面端\n\n继续？')) return;
+    var btn = document.getElementById('pv-grab');
+    var tipEl = document.getElementById('pv-ptip');
+    function tip(s) { if (tipEl) tipEl.textContent = s; }
+    function unlock() { if (btn) { btn.disabled = false; btn.textContent = '🔄 抓取（5 积分）'; } }
+    if (btn) { btn.disabled = true; btn.textContent = '抓取中…'; }
+    tip('已提交，正在向万物请求…');
+    apiPost('/api/feed/refresh-async', { mode: mode, track: track, keyword: kw },
+            { timeout: 20000 }).then(function (j) {
+      if (!j || !j.success) {
+        toast('抓取启动失败：' + ((j && j.error) || '未知错误'), 'error'); unlock(); return;
+      }
+      var jid = j.job_id, t0 = Date.now();
+      var timer = setInterval(function () {
+        if (Date.now() - t0 > 200000) {
+          clearInterval(timer); toast('抓取超时（超过 3 分钟），请稍后重试', 'error'); unlock(); return;
+        }
+        apiGet('/api/feed/refresh-status?job_id=' + encodeURIComponent(jid), { timeout: 15000 })
+          .then(function (s) {
+            if (!s || !s.success) return;
+            tip((s.stage || '抓取中…') + (typeof s.pct === 'number' ? ' ' + s.pct + '%' : ''));
+            if (s.state === 'done') {
+              clearInterval(timer); unlock();
+              try { loadHot10Board(); } catch (e) {}
+              var m = '新增 ' + (s.added || 0) + ' 条'
+                    + ((s.duplicate) ? ('，重复 ' + s.duplicate + ' 条') : '');
+              if (s.notice) m += '｜' + s.notice;
+              toast(m, s.added ? 'success' : 'info', 6500);
+              tip('完成');
+            } else if (s.state === 'error') {
+              clearInterval(timer); unlock();
+              toast('抓取失败：' + (s.error || '未知错误'), 'error'); tip('失败');
+            }
+          }).catch(function () {});
+      }, 700);
+    }).catch(function (e) {
+      toast('抓取启动失败：' + (e && e.message || e), 'error'); unlock();
+    });
+  }
+
+  /* 内联 onclick 必挂 window：index.html 的脚本不是全局作用域，
+     onclick="pvGrabFeed()" 找不到函数就是「点了没反应」。 */
+  window.pvGrabFeed = pvGrabFeed;
+  window.pvFillTracks = pvFillTracks;
+
   function pvRender(){
     const grid=document.getElementById('pv-grid'); if(!grid) return;
+    pvFillTracks();   /* __WEB_FEED_UI_V4_1201__ */
     const base=pvBaseList();
     /* hero 统计：全部条数 / 赛道数 / 最新数据日期（全从真实数据算，不造假数） */
     const latest=base.reduce(function(m,x){ return String(x.dataDate||'')>m?String(x.dataDate||''):m; },'');
@@ -20429,8 +20523,20 @@ document.addEventListener('click', async function(e){
              同一批榜，纯属让用户花钱买重复数据。
              ⚠️ 下面的 h10-refresh / feed-go handler 保留给主理人端同步流程用，
                 只是用户界面不再摆这些控件；handler 内已做 null 保护，删 DOM 不会报错。 */
-          +'<div class="feed-tools" style="padding:6px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
-          +'<span class="feed-lbl" style="color:var(--text-3)">📡 资讯由主理人统一同步 · 打开即最新 · 你不需要自己抓取</span>'
+          +'<div class="feed-tools" style="padding:6px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+          +'<span class="feed-lbl" style="color:var(--text-3)">📡 主理人已同步最新 · 也能按赛道自己补抓</span>'
+          /* __WEB_FEED_UI_1201__ 🔴 2026-12-01（胜元「网页端需要站内抓取，用户指定赛道抓取的重要功能」）：
+             1.0.80 撤掉整条工具栏的理由是「用户自抓=花钱买重复」——那只对全量/热门赛道成立。
+             冷门赛道（学术研究/房产楼市/汽车交通…）主理人同步里常常是空的，用户想写就得自己抓。
+             所以默认方式选中「指定赛道」，不是把「全量」摆回第一位。 */
+          +'<select class="feed-select" id="feed-pmode" onchange="feedSetMode(this.value)" title="抓取方式">'
+          +'<option value="track">指定赛道</option><option value="all">全量</option><option value="keyword">关键词</option></select>'
+          +'<select class="feed-select" id="feed-track" title="选一个赛道补抓">'
+          +FEED_TRACKS.map(function(t){return '<option>'+feedAttr(t)+'</option>';}).join('')
+          +'</select>'
+          +'<input class="feed-input" id="feed-keyword" placeholder="关键词（选关键词方式时填）" style="max-width:180px">'
+          +'<input class="feed-input" id="feed-date" type="date" title="数据日期；留空=自动取 T+1 可用日报" style="max-width:142px">'
+          +'<button class="feed-go" id="feed-go" data-feed-act="refresh">🔄 获取最新（5 积分）</button>'
           +'<span style="margin-left:auto;display:inline-flex;align-items:center;gap:5px"><span class="feed-lbl">密度</span>'
           +[2,3,4,5].map(function(n){return '<button class="feed-btn feed-dens" data-cols="'+n+'" onclick="feedSetCols('+n+')" title="每行 '+n+' 张">'+n+'</button>';}).join('')
           +'</span></div>'
