@@ -6,7 +6,7 @@
 #      adapter 把 /api/cloud/status、/api/image/billing 从静态假数据改为真查
 # 用法：curl -fsSL <本脚本 URL> | bash
 set -u
-SRC_SHA="__SRC_SHA__"
+SRC_SHA="a4a405f"
 ROOT="/www/wwwroot/kbh/kbh-web"
 WANT_INDEX="0bec0633192246ab022a81f86b0be72cecca719296f6b6195624af4419868288"
 WANT_ADAPTER="c6fe0a9d0dce59fb65562e2e0e33ce83515206883b174bd22a7482f35bb35f7a"
