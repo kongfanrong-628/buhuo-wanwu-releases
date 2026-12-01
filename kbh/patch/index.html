@@ -433,7 +433,12 @@ body[data-skin="night"] .feed-tools,body[data-skin="night"] .feed-filters{backgr
 .feed-lb-x{border:0;background:transparent;font-size:18px;color:var(--text-3);cursor:pointer}
 .feed-lb-meta{font-size:11px;color:var(--text-3);line-height:1.7;margin-bottom:10px}
 .feed-lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.feed-lb-img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#e9ecef;display:block}
+/* 🔴 2026-12-02（胜元：「以后抓的图片都需要显示全」）：整套图原为
+   `aspect-ratio:3/4 + object-fit:cover` —— 竖图压成 3:4 还算接近，横图/超长图
+   直接被裁掉两边或上下。改成「宽度占满列、高度按原图比例自适应、contain 兜底」，
+   一张图无论什么规格都完整可见，宁可变高，不裁内容。 */
+.feed-lb-img{width:100%;height:auto;object-fit:contain;object-position:center top;
+  border-radius:8px;background:#e9ecef;display:block}
 body[data-skin="night"] .feed-lb-img{background:#242c33}
 .feed-lb-foot{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 

@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT") or 8899)
 # 部署版本指纹：写进 /api/health，用来确认线上跑的到底是哪一版代码。
 # 2026-11-09 加：改了 Origin 却仍报 401，必须能分清「没部署成功」和「部署了但没修好」。
-BUILD_ID = "2026-12-01-history-merge"
+BUILD_ID = "2026-12-02-credits-imgfull"
 
 # 抓取模块单独放一层：它 import 失败也不该拖累整站
 sys.path.insert(0, os.path.join(ROOT, "fetcher"))
@@ -1167,6 +1167,21 @@ def _jwt_uid(token):
         return ""
 
 
+def _jwt_name(token):
+    """从 JWT payload 取展示用账号名（email / phone / username）。只解不验签。"""
+    try:
+        p = token.split(".")[1]
+        p += "=" * (-len(p) % 4)
+        d = json.loads(base64.urlsafe_b64decode(p))
+        for k in ("email", "phone", "username", "user_name", "name"):
+            v = str(d.get(k) or "").strip()
+            if v:
+                return v[:80]
+        return ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 # ---------------------------------------------------------------- BYOK 保险箱（2026-11-26 / #62）
 # 独立模块放 fetcher/，import 失败只让密钥接口不可用，绝不带崩站点。
 # 会员站没有 KMS：主密钥由环境变量 WB_BYOK_MASTER_KEY 提供，本地 18999 用 dev 默认值。
@@ -1448,6 +1463,13 @@ class Handler(SimpleHTTPRequestHandler):
         # __WEB_FIX_1201F__ 公域匿名只读：不验 token、不代读云端、只吐本地公域快照
         if path == "/api/hotspot/public":
             self._api_call(lambda: _public_payload())
+            return
+        # __WEB_FIX_1202__ 顶栏积分：只读云端余额，不扣分
+        if path == "/api/cloud/credits":
+            utok = (self.headers.get("x-user-token") or "").strip()
+            auth = (self.headers.get("Authorization") or "").strip()
+            tok = utok or (auth[7:].strip() if auth[:7].lower() == "bearer " else "")
+            self._api_call(lambda: self._do_cloud_credits(tok))
             return
         if path in ("/api/hotspot/sync/pull", "/api/hotspot/sync/state"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -1875,6 +1897,38 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": "SERVER_ERROR", "http": 500,
                     "message": "%s: %s" % (type(e).__name__, str(e)[:160])}
+
+    def _do_cloud_credits(self, token):
+        """网页端顶栏积分：只读 kg_get_credits，不扣分、不占每日额度。
+
+        🔴 2026-12-02（胜元：已登录但顶栏不显示积分、点刷新也没用）：
+           前端 /api/cloud/status 原被 adapter 兜成静态假数据（无 balance 字段），
+           恒显示「—」。这里补一条真查通道；身份走 x-user-token（网关会换掉
+           Authorization，见 1390 行注释），token 缺失/失效时明确回 logged_in:false。
+        """
+        token = (token or "").strip()
+        if not token:
+            return {"ok": True, "logged_in": False, "balance": None, "username": ""}
+        uid = _jwt_uid(token)
+        if not uid:
+            return {"ok": True, "logged_in": False, "expired": True,
+                    "balance": None, "username": ""}
+        data, err = _cloud_rpc("kg_get_credits", {}, token)
+        if not isinstance(data, dict):
+            # 云端没响应：保持登录态，余额留空（前端显示「—」而不是「未登录」）
+            return {"ok": True, "logged_in": True, "balance": None,
+                    "username": _jwt_name(token), "degraded": True,
+                    "message": str(err or "云端未响应")[:120]}
+        if data.get("ok") is False:
+            low = str(data.get("error") or "").lower()
+            expired = (data.get("_http") in (401, 403)
+                       or "grant" in low or "token" in low or "session" in low)
+            return {"ok": True, "logged_in": not expired, "expired": expired,
+                    "balance": None, "username": _jwt_name(token)}
+        bal = data.get("balance")
+        return {"ok": True, "logged_in": True,
+                "balance": bal if isinstance(bal, int) else None,
+                "username": _jwt_name(token)}
 
     def _do_webcore(self, action, body, token):
         """写作工坊网页端业务：ai_score（零 token）/ detox（BYOK 代调用，锁 cloud_llm）。

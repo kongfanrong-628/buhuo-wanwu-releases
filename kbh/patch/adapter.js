@@ -61,10 +61,11 @@
       license: { is_activated: true, tier: "web" },
       reason: "", message: ""
     },
-    "/api/cloud/status": { logged_in: true, username: "网页版用户", membership: {} },
+    /* 🔴 2026-12-02：/api/cloud/status 与 /api/image/billing 已从这张静态表移出 ——
+       它们必须真查云端余额（见 cloudStatus()）。静态兜底里写死 logged_in/balance
+       会让「已登录却显示 —/0 分」永远无法自愈，别再写回去。 */
     "/api/ip-profile": { ok: true, profile: null },
     "/api/cache/stats": { ok: true, tokens: 0, calls: 0, size: 0 },
-    "/api/image/billing": { ok: true, mode: "credits", cost: 3, balance: 0 },
     "/api/cockpit/data": { ok: true, accounts: [], summary: {}, rows: [] },
     "/api/style-profile": { ok: true, profiles: [], active: null },
     "/api/ext-cookie/status": { ok: false, configured: false },
@@ -481,6 +482,40 @@
              cloudError: j.cloudError };
   }
 
+  /* 🔴 2026-12-02（胜元：已登录但不显示积分、点刷新也没用）：
+     根因是 stubFor 把 /api/cloud/status 兜成了**同步假数据**
+     `{logged_in:true, username, membership:{}}` —— 里面根本没有 balance 字段，
+     前端 `bal = (typeof d.balance==='number') ? d.balance : null` 恒为 null，
+     于是顶栏永远「—」、tooltip 恒显示「读取失败（网络或登录已过期）」。
+     现在改成真查：带 x-user-token 打会员站 /api/cloud/credits（只读，不扣分）。 */
+  function cloudCredits(tok) {
+    return _fetch("/api/cloud/credits", {
+      headers: { "x-user-token": tok }, cache: "no-store"
+    }).then(function (r) { return r.json(); });
+  }
+  function cloudStatus() {
+    var tok = window.__wbToken();
+    var a = authLoad();
+    if (!tok) {
+      return Promise.resolve({ logged_in: false, balance: null,
+        username: a ? (a.u || "") : "", membership: {}, expired: false });
+    }
+    return cloudCredits(tok).then(function (d) {
+      d = d || {};
+      return {
+        logged_in: !!d.logged_in,
+        expired: !!d.expired,
+        balance: (typeof d.balance === "number") ? d.balance : null,
+        username: d.username || (a ? (a.u || "") : ""),
+        membership: {}
+      };
+    }).catch(function () {
+      /* 网络抖一下也别翻脸说「未登录」——保持登录态，余额留空让前端显示「—」 */
+      return { logged_in: !!a, balance: null, username: a ? (a.u || "") : "",
+               membership: {}, degraded: true };
+    });
+  }
+
   function stubFor(path) {
     /* 🔴 2026-11-27：这两个必须是「按真实登录态」动态返回，不能用静态 stub。
        写死 logged_in:true 会让前端永远以为已登录 —— 写作区顶部不提示登录、
@@ -493,10 +528,6 @@
         license: { is_activated: true, tier: "web" },
         reason: "", message: a ? "" : "登录后可同步云端热点库存"
       };
-    }
-    if (path === "/api/cloud/status") {
-      var b = authLoad();
-      return { logged_in: !!b, username: b ? (b.u || "网页版用户") : "", membership: {} };
     }
     // 万物能力清单 / 数据源注册表：真实内嵌数据（不是空 stub）
     if (path === "/api/redfox/caps") {
@@ -729,6 +760,21 @@
       var pbd = {};
       try { pbd = JSON.parse((init && init.body) || "{}"); } catch (e) {}
       return presetsHandle(pact, pbd).then(function (o) { return jsonResp(o); });
+    }
+
+    // 云端积分：真查会员站（原来被 stubFor 兜成静态假数据 → 顶栏永远「—」）
+    if (path === "/api/cloud/status") {
+      return cloudStatus().then(function (o) { return jsonResp(o); });
+    }
+    // 出图面板的余额与顶栏同源，避免一边 0 分一边真实值
+    if (path === "/api/image/billing") {
+      return cloudStatus().then(function (s) {
+        return jsonResp({
+          ok: true, success: true, mode: "credits", cost_per_image: 3, cost: 3,
+          balance: s.balance, login_expired: !!s.expired,
+          logged_in: !!s.logged_in, quota_used: 0, quota_limit: 200
+        });
+      });
     }
 
     // 未实现端点 → 友好空数据（同步返回 Promise，不打扰后端）
