@@ -3,11 +3,11 @@
 # 用法：curl -fsSL <本脚本 URL> | bash
 # 闸：sha256 → 正向特征 → 负向特征 → py_compile，任一不过线上不动；末尾重启并自测。
 set -u
-SRC_SHA="589145a"
+SRC_SHA="0e3b3ad"
 ROOT="/www/wwwroot/kbh/kbh-web"
 WANT_SERVER="0cb46877a405525b6757d0a50d59c16ec884a1575940a7d873b4ad2233c4f666"
 WANT_ADAPTER="56459cd7e299ca3d93cd1dd08845076216f2f912f11a00c34409a79f39be2618"
-WANT_INDEX="1e19233ef524482bea3916d76d8bbaa5c0936dd383045a7751c08cead756f234"
+WANT_INDEX="5ca8e4f0c08d2c300d6de41295096e78724215f8e39c7717db87d1a1a276f858"
 TMP_S="/tmp/wf_fixd_server_$$.py"
 TMP_A="/tmp/wf_fixd_adapter_$$.js"
 TMP_I="/tmp/wf_fixd_index_$$.html"
@@ -54,11 +54,11 @@ for K in 'function wfGuessTrack' '结果只保存在这台设备的浏览器'; d
   N=$(grep -c -F "$K" "$TMP_A" || true)
   if [ "$N" -lt 1 ]; then echo "FAIL: adapter.js 缺特征 [$K]，线上未动"; exit 1; fi
 done
-for K in 'id="sticker-plaza"' '抓取榜单（5 积分）' '全部长文' 'platEnsureDelegate();'; do
+for K in 'id="sticker-plaza"' '抓取榜单（5 积分）' '全部长文' 'platEnsureDelegate();' 'color:var(--text)' ; do
   N=$(grep -c -F "$K" "$TMP_I" || true)
   if [ "$N" -lt 1 ]; then echo "FAIL: index.html 缺特征 [$K]，线上未动"; exit 1; fi
 done
-for K in '结果写入云端共享库存' 'pv-c-sticker' '点上方榜单标签加载' '公众号账号榜' 'wfContribute(r.items)'; do
+for K in '结果写入云端共享库存' 'pv-c-sticker' '点上方榜单标签加载' '公众号账号榜' 'wfContribute(r.items)' '#c8ff3d'; do
   N=$(grep -c -F "$K" "$TMP_I" "$TMP_A" 2>/dev/null | awk -F: '{s+=$NF} END{print s+0}' || true)
   if [ "$N" != "0" ]; then echo "FAIL: 旧特征仍存在 [$K] x$N，线上未动"; exit 1; fi
 done
