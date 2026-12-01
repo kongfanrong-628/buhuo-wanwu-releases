@@ -56,7 +56,7 @@ done
 
 # ---------- 正特征 ----------
 for K in 'function pvRenderTracks' "data-pv-act=\"track\"" '_pvTrack' \
-         'if(_pvTrack=='"'"'__none__'"'"')' '另有 ' ; do
+         "if(_pvTrack==='__none__')" '另有 ' ; do
   N=$(grep -c -F "$K" "$TMP/index.html" || true)
   if [ "$N" -lt 1 ]; then echo "FAIL: index.html 缺特征 [$K]，线上未动"; rm -rf "$TMP"; exit 1; fi
 done
