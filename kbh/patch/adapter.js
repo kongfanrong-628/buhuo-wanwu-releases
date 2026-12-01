@@ -214,7 +214,7 @@
     it.id = wfItemId(String(it.oriUrl));
     it.mode = WEB_FEED_LABEL[mode] || mode;
     it.dataDate = day || "";
-    it.source = "网页端抓取";
+    it.source = "本机抓取";
     if (typeof it.content === "string" && it.content.length > 3000) {
       it.content = it.content.slice(0, 3000);   // localStorage 容量有限，二创前 3000 字够用
     }
@@ -606,7 +606,9 @@
       likeCount: hpCount(r.like_count), commentCount: hpCount(r.comment_count),
       watchCount: hpCount(r.watch_count),
       userName: r.user_name, publicTime: r.public_time, dataDate: r.data_date,
-      serverVersion: r.server_version
+      serverVersion: r.server_version,
+      /* 2026-12-01 两渠道标记：这条来自开发者/主理人用发卡工具同步的云端公域主库 */
+      source: '公域同步'
     };
   }
 
@@ -615,7 +617,10 @@
       return Promise.resolve(_HOTSPOT_CACHE.items);
     }
     var tok = window.__wbToken();
-    if (!tok) return Promise.resolve([]);   // 没登录就不硬拉，交给上层登录提示
+    /* 2026-12-01：没登录不硬拉云端主库（RLS authenticated），返回空即可。
+       ⚠️ 这不是「切换数据源」——前端三源恒并，未登录照样看得到静态公域历史库存，
+       登录后只是**多出**云端同步的公域条目，历史不会消失。 */
+    if (!tok) return Promise.resolve([]);
     var out = [], since = 0, guard = 0;
     function next() {
       if (guard++ > 40) return Promise.resolve(out);

@@ -18678,7 +18678,16 @@ document.addEventListener('click', async function(e){
   window.feedImgOk=function(el){
     if(!el) return;
     el.classList.remove('is-loading');
-    try{ if(el.naturalWidth>0&&el.naturalHeight>0) el.style.aspectRatio=el.naturalWidth+'/'+el.naturalHeight; }catch(e){}
+    try{
+      if(el.naturalWidth>0&&el.naturalHeight>0) el.style.aspectRatio=el.naturalWidth+'/'+el.naturalHeight;
+      /* 🔴 2026-12-01（胜元：竖版首图仍被截成横条）：图片落地后由内联样式钉死，
+         无论其它 CSS / 主题变量怎么写，都按真实宽高比 contain 完整显示，绝不 cover。 */
+      el.style.objectFit='contain';
+      el.style.objectPosition='center center';
+      el.style.height='auto';
+      el.style.width='100%';
+      el.style.maxHeight='520px';
+    }catch(e){}
   };
   window.feedImgFail=function(el){
     // 🔴 2026-11-17：顺序反过来了 —— 现在默认就走同源代理缩略图（见 feedCardHTML），
@@ -18764,6 +18773,9 @@ document.addEventListener('click', async function(e){
     const acct=feedAttr(String(x.userName||'原作者'));
     const d=feedAttr(String(x.dataDate||''));
     const mode=feedAttr(String(x.mode||'初始化库存'));
+    /* 2026-12-01：卡片上直接标渠道（公域同步 / 本机抓取 / 初始化库存），
+       两个渠道不再靠「登录前后不一样」来区分。data-mode 仍用原 mode，筛选不受影响。 */
+    const srcLabel=feedAttr(String(x.source||x.mode||'初始化库存'));
     const trk=feedAttr(String(x.track||''));
     const id=feedAttr(String(x.id||i));
     const qkey=feedAttr((String(x.title||'')+' '+String(x.userName||'')).toLowerCase());
@@ -18773,7 +18785,7 @@ document.addEventListener('click', async function(e){
     return '<div class="feed-card" data-feed-act="detail" data-id="'+fid+'" data-trk="'+trk+'" data-date="'+d+'" data-mode="'+mode+'" data-share="'+share+'" data-q="'+qkey+'" title="点卡片 = 查看详情（竖版大图 + 正文，读本地库存 0 积分）；「✨ 一键同款」才进二创工作台">'
       +'<div style="position:relative">'+img+'<span class="feed-badge">'+d+'</span><span class="feed-hot">🔥 '+read+'</span></div>'
       +'<div class="feed-body">'
-      +'<div class="feed-stats">'+(trk?'<span class="feed-track">'+trk+'</span>':'')+'<b>'+read+'</b><span>阅读</span><span>·</span><b>'+share+'</b><span>分享</span><span class="feed-src">'+mode+'</span></div>'
+      +'<div class="feed-stats">'+(trk?'<span class="feed-track">'+trk+'</span>':'')+'<b>'+read+'</b><span>阅读</span><span>·</span><b>'+share+'</b><span>分享</span><span class="feed-src" title="来源渠道">'+srcLabel+'</span></div>'
       +'<div class="feed-title" title="'+ttl+'">'+ttl+'</div>'
       +(sum?'<div class="feed-sum">'+sum+'</div>':'')
       +'<div class="feed-foot">'
@@ -19762,6 +19774,40 @@ document.addEventListener('click', async function(e){
      真要抓到东西就是真扣积分，并发 4 次等于把同一个动作重复点火。
      修法同套图页那套：共享 in-flight promise；但保留原重试的初衷（冻结态偶发 r.json() 挂住），
      所以加 4 秒租约——超过 4 秒视为那次已死，允许重新发起。 */
+  /* ═══ 2026-12-01 胜元三次拍板：热点库存 = 两个渠道恒并，登录态与展示解耦 ═══
+     ① 公域：开发者用发卡工具抓取、同步到云端 hotspot_item 的库存（所有登录用户可见）
+              + 随包发布的静态初始化库存（历史热点，永不淘汰）
+     ② 私域：用户自己在这台设备抓取的结果（localStorage，仅本机可见，换设备会丢）
+     登录只决定「能不能抓取 / 扣不扣积分」，**绝不决定展示哪些库存**。
+     旧规则「runtime.length ? runtime : seed」是桌面端防新旧混显的遗留，在网页端
+     等于「一登录就把 100 条历史清空」—— 胜元 12-01 反馈「历史的热点信息没了」，撤销。
+     去重键 oriUrl || id；runtime 优先（含刚抓回的本机条目），seed 只补不覆盖。 */
+  function feedMergeSources(runtime, seedItems, aiItems){
+    const seen=new Set(), out=[];
+    function push(arr,tag){
+      for(let i=0;i<(arr||[]).length;i++){
+        const x=arr[i]; if(!x) continue;
+        const k=String(x.oriUrl||x.id||'');
+        if(k&&seen.has(k)) continue;
+        if(k) seen.add(k);
+        out.push((tag&&!x.source)?Object.assign({},x,{source:tag}):x);
+      }
+    }
+    push(runtime,'公域同步');
+    push(seedItems,'初始化库存');
+    push(aiItems,'AI垂类');
+    return out;
+  }
+  function feedSourceStats(items){
+    const st={pub:0,mine:0,seed:0};
+    for(let i=0;i<(items||[]).length;i++){
+      const s=String((items[i]||{}).source||'');
+      if(s==='本机抓取'||s==='网页端抓取') st.mine++;
+      else if(s==='初始化库存'||s==='AI垂类') st.seed++;
+      else st.pub++;
+    }
+    return st;
+  }
   let _feedBoardLoading=null, _feedBoardAt=0;
   async function loadFeedBoard(){
     const _now=Date.now();
@@ -19777,17 +19823,8 @@ document.addEventListener('click', async function(e){
     const seedItems=(seed&&Array.isArray(seed.items))?seed.items.map(x=>Object.assign({},x,{mode:'初始化库存'})):[];
     const aiItems=(aiSeed&&Array.isArray(aiSeed.items))?aiSeed.items.map(x=>Object.assign({},x,{mode:'AI垂类'})):[];
     const runtime=(lib&&Array.isArray(lib.items))?lib.items:[];
-    /* 🔴 2026-11-20（胜元：再次抓取数据不替换、新旧混显）：旧实现每轮都
-       runtime.concat(静态 seed)，而 feed_seed.json 随包固定 → 历史示例条目
-       永远复活、新旧混在一起，新抓的看不出变化。改为：**有运行时库存就只显示库存**，
-       静态 seed 仅在库存为空时作初始化兜底。 */
-    let _merged;
-    if(runtime.length){
-      _merged=runtime.slice();
-    }else{
-      const seen2=new Set(seedItems.map(x=>String(x.oriUrl||'')));
-      _merged=seedItems.concat(aiItems.filter(x=>!seen2.has(String(x.oriUrl||''))));
-    }
+    /* 🔴 2026-12-01：撤销「有运行时库存就只显示库存」。三源恒并，历史不再因登录而消失。 */
+    let _merged=feedMergeSources(runtime,seedItems,aiItems);
     _feedItems=_merged;
     _feedAuto=(lib&&lib.auto)||{enabled:true,lastAutoFetch:''};
     if(!_feedItems.length){
@@ -19797,7 +19834,9 @@ document.addEventListener('click', async function(e){
     const dates=Array.from(new Set(_feedItems.map(x=>String(x.dataDate||'')).filter(Boolean))).sort();
     const latest=dates.length?dates[dates.length-1]:'—';
     const sub=document.getElementById('feed-sub');
-    if(sub) sub.textContent='库存 '+_feedItems.length+' 条 · 最新数据日期 '+latest+' · T+1 快照 · 打开即见';
+    const _st=feedSourceStats(_feedItems);
+    if(sub) sub.textContent='库存 '+_feedItems.length+' 条 · 公域 '+_st.pub+' / 本机自抓 '+_st.mine
+      +' / 历史初始化 '+_st.seed+' · 最新数据日期 '+latest+' · T+1 快照 · 打开即见';
     const as=document.getElementById('feed-autostatus');
     if(as) as.textContent='自动更新：每 7 天一次 · 上次 '+(_feedAuto.lastAutoFetch||'尚未抓取');
     const cb=document.getElementById('feed-auto'); if(cb) cb.checked=!!_feedAuto.enabled;
@@ -19813,15 +19852,23 @@ document.addEventListener('click', async function(e){
      in-flight 去重门，也不用静态 seed 兜底，保证刚抓回的条目立刻可见。
      loadHot10Board 已刷新长文板块，两个视图合起来即为「两套缓存同步」。 */
   async function feedReloadFromLibrary(){
-    let lib=null;
+    /* 2026-12-01：抓取完成后也必须三源恒并，否则「刚抓完」反而把 100 条历史冲掉。 */
+    let lib=null,seed=null,aiSeed=null;
     try{ const r=await fetch('/api/feed/library',{cache:'no-store'}); if(r.ok) lib=await r.json(); }catch(e){}
-    const items=(lib&&Array.isArray(lib.items))?lib.items:[];
+    try{ const r=await fetch('/static/feed_seed.json',{cache:'no-store'}); if(r.ok) seed=await r.json(); }catch(e){}
+    try{ const r=await fetch('/static/feed_ai_seed.json',{cache:'no-store'}); if(r.ok) aiSeed=await r.json(); }catch(e){}
+    const runtime=(lib&&Array.isArray(lib.items))?lib.items:[];
+    const seedItems=(seed&&Array.isArray(seed.items))?seed.items.map(x=>Object.assign({},x,{mode:'初始化库存'})):[];
+    const aiItems=(aiSeed&&Array.isArray(aiSeed.items))?aiSeed.items.map(x=>Object.assign({},x,{mode:'AI垂类'})):[];
+    const items=feedMergeSources(runtime,seedItems,aiItems);
     if(!items.length) return;
     _feedItems=items.slice();
     const host=document.getElementById('feed-board');
     if(host){
       const sub=document.getElementById('feed-sub');
-      if(sub) sub.textContent='库存 '+_feedItems.length+' 条 · 刚更新 · T+1 快照';
+      const _st=feedSourceStats(_feedItems);
+      if(sub) sub.textContent='库存 '+_feedItems.length+' 条 · 公域 '+_st.pub+' / 本机自抓 '+_st.mine
+        +' / 历史初始化 '+_st.seed+' · 刚更新 · T+1 快照';
       feedFillDateOptions(); feedSetMode(_feedMode); feedRender();
     }
   }
@@ -20347,9 +20394,10 @@ document.addEventListener('click', async function(e){
     try{ const r=await fetch('/static/feed_seed.json',{cache:'no-store'}); if(r.ok) d=await r.json(); }catch(e){}
     try{ const r=await fetch('/api/feed/library',{cache:'no-store'}); if(r.ok) lib=await r.json(); }catch(e){}
     const runtime=(lib&&Array.isArray(lib.items))?lib.items:[];
-    const seedItems=(d&&Array.isArray(d.items))?d.items:[];
-    /* 🔴 2026-11-20：有库存就只显示库存，静态 seed 仅空库兜底（同长文板块，解决新旧混显） */
-    _h10Items=runtime.length?runtime.slice():seedItems.slice();
+    const seedItems=(d&&Array.isArray(d.items))?d.items.map(x=>Object.assign({},x,{mode:'初始化库存'})):[];
+    /* 🔴 2026-12-01：同贴图板块，三源恒并（撤销「有库存就只显示库存」）——
+       长文板块登录后也不再丢 100 条历史初始化热点。 */
+    _h10Items=feedMergeSources(runtime,seedItems,[]);
     /* 2026-11-27 v4：热点广场面板有 pv-grid 就走 v4 渲染器；旧 #hot10-board 保留兜底 */
     if(document.getElementById('pv-grid')){ pvEnsure(); pvRender(); }
     else h10Render();
