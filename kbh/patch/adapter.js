@@ -134,7 +134,7 @@
   var WEB_CAPS = [{"key":"pick_gzh","need":"找选题","platform":"公众号","name":"公众号爆款文章","has_keyword":true,"needs_content":false,"cost":"¥0.03/次","note":"万物 10w+ 爆文榜（真·爆款，每条自带全文+首图，二创可直接用）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"pick_gzh_search","need":"找选题","platform":"公众号","name":"公众号关键词搜索（精准但非爆款）","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"按关键词搜索该词下的公众号文章（阅读天花板低，通常不是爆款）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"pick_xhs","need":"找选题","platform":"小红书","name":"小红书爆款笔记","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"按互动取小红书热门笔记","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"pick_dy","need":"找选题","platform":"抖音","name":"抖音爆款作品","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"优质库，接口可能标注「即将上线」，失败会提示","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","提示词","AI智能体","大模型","效率神器"]},{"key":"account_dy","need":"找对标","platform":"抖音","name":"抖音对标账号","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"按关键词搜抖音博主，带粉丝数/作品数/总获赞；优质库可能即将上线","points":10,"local":false,"tier_label":"抓取 + 结构化解读","builtin_keywords":["AI博主","AI工具","副业","知识付费","自媒体运营"]},{"key":"hot_all","need":"追热点","platform":"全网","name":"全网热搜（7 平台）","has_keyword":false,"needs_content":false,"cost":"¥0.06/次","note":"抖音/微博/B站/快手/知乎/头条/百度，默认近 24 小时","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":[]},{"key":"lowfan_xhs","need":"查爆款","platform":"小红书","name":"小红书低粉爆款","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"粉丝<5000 且 赞藏>1万 的高互动笔记（本地筛选）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","效率神器"]},{"key":"high_gzh","need":"查爆款","platform":"公众号","name":"公众号高阅读爆款","has_keyword":true,"needs_content":false,"cost":"¥0.06/次","note":"阅读≥5万 的文章（本地筛选）","points":5,"local":false,"tier_label":"单次抓取（引流价）","builtin_keywords":["AI工具","AI副业","ChatGPT","AI绘画","效率神器"]},{"key":"wordcheck","need":"合规检测","platform":"多平台","name":"违禁词检测","has_keyword":false,"needs_content":true,"cost":"免费（本机词库）","note":"本机合规词库（广告法/健康功效/账号红线），秒出、不联网、不扣分","points":0,"local":true,"tier_label":"","builtin_keywords":[]}];
   var WEB_NEEDS = ["找选题","找对标","追热点","查爆款","合规检测"];
   var WEB_SOURCES = [{"key":"aihot","name":"AI HOT","type":"api","domains":["科技AI"],"requires":"none","enabled":true,"risk":"低","desc":"零 Key 真实 AI 资讯底座（仅 科技AI 赛道注入）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"github","name":"GitHub 热门","type":"api","domains":["科技AI","财经副业","人文历史","职场成长"],"requires":"none","enabled":true,"risk":"低","desc":"零 Key；近 7 天新建+高星开源项目（科技AI/开源/效率工具向专属源）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"monitor","name":"开源热点","type":"selfhost","domains":["科技AI"],"requires":"selfhost","enabled":true,"risk":"低","desc":"自托管开源热点监控（设置→数据源填地址；仅 科技AI 赛道）","mode":"local","mode_label":"本地","billing":"免费（跑你本机/自托管服务，占用本机算力）"},{"key":"cocoloop","name":"社区信号","type":"api","domains":["*"],"requires":"none","enabled":true,"risk":"低","desc":"零 Key；Discourse /latest.json，关键词白名单+72h时效过滤（AI/开源/副业向）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"news","name":"新闻","type":"search","domains":["*"],"requires":"none","enabled":true,"risk":"中","desc":"DuckDuckGo/Bing 公开检索（domain + 关键词 + 新闻）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"social","name":"社交媒体","type":"search","domains":["*"],"requires":"none","enabled":true,"risk":"中","desc":"open_web_fetch 真实公开讨论（偏向用户视角）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"bilibili","name":"B站热门","type":"api","domains":["影视短剧","游戏动漫"],"requires":"none","enabled":true,"risk":"低","desc":"B站官方 popular API（零 Key，影视短剧/游戏动漫主源，细分白名单上浮）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"news_rss","name":"门户新闻RSS","type":"rss","domains":["科技AI","财经副业","职场成长","健康养生","教育亲子"],"requires":"none","enabled":true,"risk":"中","desc":"36氪/少数派/虎嗅 RSS（零 Key；源失效会优雅降级）","mode":"existing","mode_label":"原有调用","billing":"免费（软件直连公开接口/公开检索，不额外扣费）"},{"key":"lowfan","name":"低粉爆赞","type":"builtin","domains":["*"],"requires":"none","enabled":false,"risk":"低","desc":"已并入驾驶舱热点流；平台原生爆赞需 BYOK Cookie，默认不启用","mode":"local","mode_label":"本地","billing":"免费（跑你本机/自托管服务，占用本机算力）"},{"key":"redfox","name":"万物抓取","type":"api","domains":["*"],"requires":"key","enabled":true,"risk":"中","desc":"多平台爆款/竞品情报（登录云端账号后用积分抓，万物成本由开发者承担；仅作选题参考，勿搬运原文）","mode":"redfox","mode_label":"万物抓取","billing":"按次扣软件积分（单次 5 分，调用成本由开发者承担）"}];
-  var WEB_FETCH_MSG = "网页端不做站内抓取（抓取要调红狐通道并扣积分，只在桌面客户端执行）。"
+  var WEB_FETCH_MSG = "这个入口在网页端不可用（抓取要按次扣积分，请在「热点广场」里操作）。"
     + "客户端抓一轮后会自动同步到这里的「热点广场」，网页端可以直接浏览、二创。"
     + "本地合规检测请用左侧「内容质检」模块。";
 
@@ -262,14 +262,9 @@
   }
 
   /* 对应桌面端 redfox_feed.rank()：同样的 mode → action/params 映射 */
-  function wfRank(mode, keyword, track, dataDate, onStage) {
-    var stage = onStage || function () {};
-    var day = String(dataDate || "").replace(/^\s+|\s+$/g, "") || wfDay();
-    var kw = String(keyword || "").replace(/^\s+|\s+$/g, "");
-    var tr = String(track || "").replace(/^\s+|\s+$/g, "");
-    if (mode === "keyword" && !kw) {
-      return Promise.resolve({ success: false, error: "关键词不能为空" });
-    }
+  /* 单次抓取一个日期。抽出来是为了「空榜自动回退到更早日期」——上游对空结果
+     不收费（返回 3203「积分未扣除」），服务端也会退分，所以多试两天零成本。 */
+  function wfRankOnce(mode, kw, tr, day, stage) {
     var action, params, norm;
     if (mode === "ai") {
       action = "gzh_search_ai";
@@ -289,12 +284,16 @@
                  startDate: day, endDate: day };
       norm = wfNormRank;
     }
-    stage(18, "万物正在检索「" + (WEB_FEED_LABEL[mode] || mode) + "」（这一步最慢，约 15~25 秒）…");
     return wfRedfox(action, params).then(function (res) {
       if (!res || res.ok === false) {
+        /* 🔴 2026-12-02：「上游这个日期没数据」不是故障 —— 旧逻辑一律回 success:false，
+           前端弹「抓取失败」，用户以为是坏了。用 empty 标记交给外层决定是否回退日期。 */
+        if (res && (res.empty || String(res.error || "") === "empty")) {
+          return { empty: true, code: res.code, message: String(res.message || "") };
+        }
         var blob = String((res && res.error) || "") + " " + String((res && res.message) || "");
-        var needLogin = /NOT_SIGNED_IN|need_login|登录|凭证|积分/.test(blob);
-        return { success: false, needLogin: needLogin, items: [], count: 0,
+        var needLogin = /NOT_SIGNED_IN|need_login|登录|凭证|积分不足|余额/.test(blob);
+        return { fail: true, needLogin: needLogin,
                  error: (res && (res.message || res.error)) || "抓取失败" };
       }
       var data = res.data;
@@ -310,15 +309,64 @@
         seen[it.oriUrl] = 1;
         items.push(it);
       }
-      if (!items.length && mode !== "keyword" && mode !== "ai") {
-        return { success: true, items: [], count: 0, empty: true, mode: mode, dataDate: day,
-                 notice: "这份榜单当前日期没有可用条目（上游返回为空）。库存里的旧内容保留；"
-                       + "可换赛道或更早日期重试。说明：上游只要受理就扣 5 积分，与是否抓到无关。" };
-      }
-      return { success: true, items: items, count: items.length, mode: mode, dataDate: day,
-               notice: (mode === "keyword"
-                        ? "关键词结果通常没有封面图，会显示为文字卡片" : "") };
+      return { items: items };
     });
+  }
+
+  function wfRank(mode, keyword, track, dataDate, onStage) {
+    var stage = onStage || function () {};
+    var kw = String(keyword || "").replace(/^\s+|\s+$/g, "");
+    var tr = String(track || "").replace(/^\s+|\s+$/g, "");
+    var given = String(dataDate || "").replace(/^\s+|\s+$/g, "");
+    if (mode === "keyword" && !kw) {
+      return Promise.resolve({ success: false, error: "关键词不能为空" });
+    }
+    /* 候选日期：用户明确指定就只试那一天；否则依次试 今日规则日 → 前一日 → 前两日。
+       榜单类（all/track/original）才有「某天没数据」的概念，关键词/AI 搜索不按日期走。 */
+    var days = [given || wfDay()];
+    if (!given && (mode === "all" || mode === "track" || mode === "original")) {
+      for (var k = 1; k <= 2; k++) {
+        var d = wfDayOffset(k);
+        if (days.indexOf(d) < 0) days.push(d);
+      }
+    }
+    var idx = 0, tried = [];
+    function step() {
+      var day = days[idx];
+      tried.push(day);
+      stage(18, "正在检索「" + (WEB_FEED_LABEL[mode] || mode) + "」" + day
+        + (idx ? "（前面日期上游无数据，自动往更早找）" : "")
+        + "（这一步最慢，约 15~25 秒）…");
+      return wfRankOnce(mode, kw, tr, day, stage).then(function (r) {
+        if (r && r.fail) {
+          return { success: false, needLogin: r.needLogin, items: [], count: 0, error: r.error };
+        }
+        var items = (r && r.items) || [];
+        if (items.length || mode === "keyword" || mode === "ai") {
+          if (!items.length && mode === "keyword") {
+            return { success: true, items: [], count: 0, empty: true, mode: mode, dataDate: day,
+                     notice: "这个关键词下暂时没有条目，换个关键词再试。" };
+          }
+          return { success: true, items: items, count: items.length, mode: mode, dataDate: day,
+                   notice: (mode === "keyword" ? "关键词结果通常没有封面图，会显示为文字卡片" : "") };
+        }
+        if (idx + 1 < days.length) { idx++; return step(); }
+        /* 全部候选都空：说清试了哪几天，别让用户以为坏了 */
+        return { success: true, items: [], count: 0, empty: true, mode: mode,
+                 dataDate: day, tried: tried,
+                 notice: "已自动试过 " + tried.join(" / ") + "，上游这几天都没有数据。"
+                       + "库存里的旧内容保留；可换赛道或选更早日期。本次未产生上游费用，站内积分已退回。" };
+      });
+    }
+    return step();
+  }
+
+  /* 往今天之前偏移 n 天（n=0 即 wfDay() 同一规则：18:30 前算两天前） */
+  function wfDayOffset(n) {
+    var now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+    var back = (mins >= 18 * 60 + 30 ? 1 : 2) + (n || 0);
+    var d = new Date(now.getTime() - back * 86400000);
+    return d.getFullYear() + "-" + wfPad(d.getMonth() + 1) + "-" + wfPad(d.getDate());
   }
 
   function wfLoad() {

@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT") or 8899)
 # 部署版本指纹：写进 /api/health，用来确认线上跑的到底是哪一版代码。
 # 2026-11-09 加：改了 Origin 却仍报 401，必须能分清「没部署成功」和「部署了但没修好」。
-BUILD_ID = "2026-12-02-credits-imgfull"
+BUILD_ID = "2026-12-02-nobrand-fallback"
 
 # 抓取模块单独放一层：它 import 失败也不该拖累整站
 sys.path.insert(0, os.path.join(ROOT, "fetcher"))
@@ -2131,7 +2131,7 @@ class Handler(SimpleHTTPRequestHandler):
         used = _redfox_quota_used(uid)
         if used >= limit:
             return {"ok": False, "error": "quota",
-                    "message": "今天的额度用完了（%d/%d），明天再来。额度是防脚本刷爆红狐余额的硬闸，不是限制你。" % (used, limit),
+                    "message": "今天的额度用完了（%d/%d），明天再来。额度是防止脚本刷爆上游配额的硬闸，不是限制你。" % (used, limit),
                     "used": used, "limit": limit}
 
         # ③ 先扣分（服务端定价，前端说了不算）
@@ -2144,6 +2144,13 @@ class Handler(SimpleHTTPRequestHandler):
             points = REDFOX_POINTS.get(action, REDFOX_POINTS_DEFAULT)
         charged = _charge(token, action, points)
         if not charged.get("ok"):
+            # 扣分失败也要留痕：积分不足/账号失效在前端只显示一行字，服务端必须能看到
+            try:
+                sys.stderr.write("REDFOX_CHARGE_FAIL action=%s need=%s payload=%s\n"
+                                 % (action, points,
+                                    str(charged.get("payload") or "")[:200]))
+            except Exception:
+                pass
             return charged["payload"]
         log_id = charged.get("log_id")
         balance = charged.get("balance")
@@ -2162,7 +2169,7 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             left = _refund(token, log_id)
             return {"ok": False, "error": "upstream",
-                    "message": "红狐没响应（%s），%s" % (
+                    "message": "数据通道没响应（%s），%s" % (
                         type(e).__name__,
                         "本次 %s 分已退回" % points if log_id else "这次不扣分"),
                     "billing": {"charged": 0, "refunded": bool(log_id),
@@ -2171,9 +2178,30 @@ class Handler(SimpleHTTPRequestHandler):
         code = data.get("code")
         if code != 2000:
             left = _refund(token, log_id)
+            raw_msg = str(data.get("msg") or data.get("message") or "")
+            # 🔴 2026-12-02 诊断留痕：抓取失败必须在服务端能看到「哪个动作、返回码、上游原话」，
+            #    否则前端只弹一句「失败」，排查只能靠猜（当晚就这么猜错过一轮）。
+            #    只记 action/code/msg/入参日期与类型，不记 token、不记 uid。
+            try:
+                sys.stderr.write(
+                    "REDFOX_FAIL action=%s code=%s date=%s type=%s msg=%s\n"
+                    % (action, code, body.get("startDate") or body.get("date") or "",
+                       body.get("type") or "", raw_msg.replace("\n", " ")[:180]))
+            except Exception:
+                pass
+            # 3203 = 上游「查询结果为空 / 日期未到更新时间」，不是故障，也不该算扣分
+            empty_hit = (str(code) == "3203") or ("查询结果为空" in raw_msg)
+            if empty_hit:
+                return {"ok": False, "error": "empty", "code": code, "empty": True,
+                        "message": "这个日期上游还没有数据（%s）。榜单每日 18:30 后才发布上一日数据，"
+                                   "也可以换一个赛道或更早的日期再试。%s"
+                                   % ((body.get("startDate") or "所选日期"),
+                                      "本次 %s 分已退回" % points if log_id else "这次不扣分"),
+                        "billing": {"charged": 0, "refunded": bool(log_id),
+                                    "balance": left if left is not None else balance}}
             return {"ok": False, "error": "upstream", "code": code,
                     "message": "%s（%s）" % (
-                        data.get("msg") or data.get("message") or "红狐返回了错误",
+                        raw_msg or "上游返回了错误",
                         "本次 %s 分已退回" % points if log_id else "这次不扣分"),
                     "billing": {"charged": 0, "refunded": bool(log_id),
                                 "balance": left if left is not None else balance}}

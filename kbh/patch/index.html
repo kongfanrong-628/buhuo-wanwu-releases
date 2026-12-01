@@ -2704,7 +2704,7 @@ body[data-view="module"][data-setwin="off"] #setwin[data-showtab="1"] .sw-tab{di
       </div>
       <button class="btn btn-sm btn-outline" id="st-rw-load" style="margin-top:8px">↻ 重新读取热点素材</button>
       <!-- 🔴 2026-11-18（胜元：贴图二创参考区只有 1 张首图、没有套图生图）：榜单条目只带首图，
-            第二三张…整套图在红狐 detail（gzh_article_url）里。这个按钮按篇抓整套图进参考墙，
+            第二三张…整套图需要按篇读取原文配图。这个按钮按篇抓整套图进参考墙，
             5 分/篇、同篇 30 天缓存免费；抓回后在图墙上点任意一张 = 设为重绘参考（套图选图）。 -->
       <button class="btn btn-sm btn-outline" id="st-rw-fetchset" style="margin-top:8px">📥 抓整套图（5 分/篇，同篇缓存免费）</button>
     </div>
@@ -8325,14 +8325,14 @@ document.getElementById('rw-refetch-btn').addEventListener('click',async()=>{
             const cost=Number(d.redfox_cost)||5;
             panel.innerHTML='<div style="font-size:.78rem;color:#b45309;line-height:1.8">⚠️ '
               +escapeHtml(d.error||'微信有反爬，直抓拿不到正文')
-              +'<br>'+escapeHtml(d.hint||('可改用红狐抓取，一次 '+cost+' 积分。'))
+              +'<br>'+escapeHtml(d.hint||('可改用数据通道抓取，一次 '+cost+' 积分。'))
               +'<br><span style="color:var(--text-muted)">不点下面的按钮就不会扣分。</span></div>'
               +'<div style="margin-top:9px;display:flex;gap:8px;flex-wrap:wrap">'
-              +'<button id="rw-use-redfox" class="btn btn-primary" style="font-size:.76rem">🦊 花 '+cost+' 积分用红狐抓取</button>'
+              +'<button id="rw-use-redfox" class="btn btn-primary" style="font-size:.76rem">🦊 花 '+cost+' 积分抓取原文</button>'
               +'<button id="rw-manual-paste" class="btn btn-outline" style="font-size:.76rem">我手动粘贴原文</button></div>';
             const rb=document.getElementById('rw-use-redfox');
             if(rb) rb.onclick=async function(){
-              rb.disabled=true; rb.textContent='红狐抓取中…';
+              rb.disabled=true; rb.textContent='抓取中…';
               await doFetch(true);
             };
             const mb=document.getElementById('rw-manual-paste');
@@ -8358,7 +8358,7 @@ document.getElementById('rw-refetch-btn').addEventListener('click',async()=>{
         }
         rwRenderRefPanel(d);
         toast('✅ 抓到原文'+(d.candidates&&d.candidates.length?(' + '+d.candidates.length+' 张配图参考'):'')
-              +(d.via==='redfox'?'（红狐 · 已扣 5 积分）':'（直抓 · 0 积分）'));
+              +(d.via==='redfox'?'（数据通道 · 已扣 5 积分）':'（直抓 · 0 积分）'));
       }catch(e){
         panel.innerHTML='<div style="font-size:.76rem;color:#dc2626">抓取失败：'+escapeHtml(e.message||e)+'</div>';
         toast('抓取失败','error');
@@ -18726,7 +18726,7 @@ document.addEventListener('click', async function(e){
     ids=(ids||[]).filter(Boolean);
     if(!ids.length) return;
     const price=ids.length*5;
-    if(!window.confirm('补抓 '+ids.length+' 张真实首图：最多扣 '+price+' 积分（已抓过的走 30 天缓存、不再扣分）。\\n\\n图片来自红狐，用于二创参考。继续？')) return;
+    if(!window.confirm('补抓 '+ids.length+' 张真实首图：最多扣 '+price+' 积分（已抓过的走 30 天缓存、不再扣分）。\\n\\n图片取自原文，仅作二创参考。继续？')) return;
     const orig=btn?(btn.textContent||''):'';
     if(btn){ btn.disabled=true; }
     let filled=0, failed=0, step=0;
@@ -18748,9 +18748,9 @@ document.addEventListener('click', async function(e){
     }
     feedRender();
     if(filled){
-      toast('✅ 补到 '+filled+' 张真实首图'+(failed?('；'+failed+' 张红狐也没给图'):''), 'success');
+      toast('✅ 补到 '+filled+' 张真实首图'+(failed?('；'+failed+' 张通道也没给图'):''), 'success');
     }else{
-      toast('没补到图：这篇红狐详情里也没有图片'+(failed?('（'+failed+' 张）'):''), 'error');
+      toast('没补到图：这篇原文里也没有图片'+(failed?('（'+failed+' 张）'):''), 'error');
     }
   };
 
@@ -18890,8 +18890,8 @@ document.addEventListener('click', async function(e){
     if(list.length>600) list=list.slice(0,600);   // 排序后截断=保留最新/最热600条，防DOM爆炸
     _feedVisible=list;   /* __WEB_FIX_1201D__ 顶部数字与赛道 chips 都以此为准 */
     const _miss=_all.filter(x=>!_isEmpty(x)&&!feedHttps(x.coverUrl||x.thumbnail)).length;
-    const _fixbar=_miss?('<div class="feed-fixbar" id="feed-fixbar">有 <b>'+_miss+'</b> 条没有首图（红狐榜单本身不带）'
-      +'<button class="feed-fixbtn" data-feed-act="fix-all" title="逐条走红狐抓真实首图；已抓过的走 30 天缓存、不再扣分">🖼 一键补真图（约 '+(_miss*5)+' 分）</button>'
+    const _fixbar=_miss?('<div class="feed-fixbar" id="feed-fixbar">有 <b>'+_miss+'</b> 条没有首图（上游榜单本身不带）'
+      +'<button class="feed-fixbtn" data-feed-act="fix-all" title="逐条读取原文抓真实首图；已抓过的走 30 天缓存、不再扣分">🖼 一键补真图（约 '+(_miss*5)+' 分）</button>'
       +'<span>只想补几张 → 点卡片左上角「补真图 · 5分」</span></div>'):'';
     const _shellbar=_shells.length?('<div class="feed-shellbar" id="feed-shellbar">已折叠 <b>'+_shells.length+'</b> 条空壳（无图、无正文，多为此前榜单未发布时的兜底数据）'
       +'<button class="feed-linkbtn" data-feed-act="'+( _feedShowShells?'hide-shells':'show-shells')+'">'
@@ -19402,7 +19402,7 @@ document.addEventListener('click', async function(e){
       +'<span class="vp-shape" style="background:#eafaf1;color:#0a9b52;border-color:#c8ecd8">本地缓存 · 0 积分</span>'
       +'<button class="feed-lb-x" data-feed-act="lb-close">✕</button></div>'
       +'<div class="rcw-grid">'
-        +'<div><div class="rcw-card"><div class="rcw-ch"><b>'+(isSticker?'原作品 · 图与标题':'原作品档案')+'</b><small>红狐字段直出</small></div>'
+        +'<div><div class="rcw-card"><div class="rcw-ch"><b>'+(isSticker?'原作品 · 图与标题':'原作品档案')+'</b><small>榜单字段直出</small></div>'
           +'<div class="rcw-mini">'+coverMini+'</div>'
           +'<div class="rcw-mt">'+feedAttr(title)+'</div>'
           +'<div class="rcw-kv">'+leftKv+'</div>'
@@ -22809,7 +22809,7 @@ document.addEventListener('click', async function(e){
   };
   bind('st-rw-load', () => window.stRwRef());
   /* 🔴 2026-11-18（胜元：贴图二创参考区只有 1 张首图、没有套图生图）：
-     榜单条目只带首图，第二三张…整套图在红狐 detail（gzh_article_url）里。
+     榜单条目只带首图，第二三张…整套图需要按篇读取原文配图。
      此按钮按篇抓整套图 → 全部进参考墙；点图墙任意一张 = 设为重绘参考（套图选图）。
      5 分/篇、同篇 30 天缓存免费（服务端 get_detail 按 url 去重）。 */
   bind('st-rw-fetchset', async function(){
