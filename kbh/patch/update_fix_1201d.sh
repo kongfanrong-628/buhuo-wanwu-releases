@@ -3,11 +3,11 @@
 # 用法：curl -fsSL <本脚本 URL> | bash
 # 闸：sha256 → 正向特征 → 负向特征 → py_compile，任一不过线上不动；末尾重启并自测。
 set -u
-SRC_SHA="d8cbaba"
+SRC_SHA="6c0341b"
 ROOT="/www/wwwroot/kbh/kbh-web"
 WANT_SERVER="0cb46877a405525b6757d0a50d59c16ec884a1575940a7d873b4ad2233c4f666"
 WANT_ADAPTER="56459cd7e299ca3d93cd1dd08845076216f2f912f11a00c34409a79f39be2618"
-WANT_INDEX="e4b311014faa38e64f47b4eab0bc508062ec5871adef5cdd5f69261bd8804d96"
+WANT_INDEX="f317ecad5d4c155e2fb9396d384a4adef4c4ec9a9ee657cb627b79f624af66f5"
 TMP_S="/tmp/wf_fixd_server_$$.py"
 TMP_A="/tmp/wf_fixd_adapter_$$.js"
 TMP_I="/tmp/wf_fixd_index_$$.html"
