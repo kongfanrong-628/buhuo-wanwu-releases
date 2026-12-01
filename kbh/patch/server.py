@@ -2130,6 +2130,11 @@ class Handler(SimpleHTTPRequestHandler):
         limit = REDFOX_QUOTA.get("vip" if tier == "vip" else "member", 20)
         used = _redfox_quota_used(uid)
         if used >= limit:
+            try:
+                sys.stderr.write("REDFOX_QUOTA action=%s used=%s limit=%s\n"
+                                 % (action, used, limit))
+            except Exception:
+                pass
             return {"ok": False, "error": "quota",
                     "message": "今天的额度用完了（%d/%d），明天再来。额度是防止脚本刷爆上游配额的硬闸，不是限制你。" % (used, limit),
                     "used": used, "limit": limit}

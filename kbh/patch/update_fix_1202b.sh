@@ -6,11 +6,11 @@
 #   ③ REDFOX_FAIL / REDFOX_CHARGE_FAIL 写 stderr，抓取失败在服务端可查
 # 用法：curl -fsSL <本脚本 URL> | bash
 set -u
-SRC_SHA="e386179"
+SRC_SHA="__SRC_SHA__"
 ROOT="/www/wwwroot/kbh/kbh-web"
 WANT_INDEX="1c85559151b3b8ba50b5d4cf4239af242ccd7108d3741d83dea08942c5373a66"
 WANT_ADAPTER="90b15ac59605ab3a93b0c08e2232b2de72875611c5fe49e025c808265baad182"
-WANT_SERVER="94c5b1eff7e115fc355a0f1f30a2b49d6ab9cd09f94e125d736737fe81f75fdb"
+WANT_SERVER="deec2172db905b8e05183e9caecc5df891d3404405283da3869833106beec605"
 TMP="/tmp/wf_fixi_$$"
 mkdir -p "$TMP" || { echo "FAIL: 无法创建 $TMP"; exit 1; }
 
