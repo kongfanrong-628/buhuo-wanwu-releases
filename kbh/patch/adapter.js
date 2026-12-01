@@ -366,56 +366,46 @@
     return { added: added, duplicate: Math.max(0, (items || []).length - added) };
   }
   /* ══════════════════════════════════════════════════════════════════════
-     2026-12-01 胜元拍板：「抓完直接写云端库存（所有登录用户共享）」。
-     服务端走 /api/hotspot/sync/contribute（登录门禁 + 字段白名单 + 限流），
-     结果落在网页服务器共享库存，由 /api/hotspot/sync/pull 合并给所有登录用户。
-     本地 localStorage 不撤：云端写入失败时降级用，且抓的人自己立刻能看到。
-     契约字段是 snake_case（tools/sync_hotspot.py::FIELD_MAP），这里做转换。
+     __WEB_FIX_1201D__ · 12-01 胜元二次拍板（推翻当日下午的共享决定）：
+       用户自己抓的内容**只存这台设备的浏览器**；
+       只有开发者/主理人同步到云端 hotspot_item 的库存，才由 pull 下发给所有登录用户。
+     所以这里不再有 contribute 写云端，wfAdd()（localStorage）是唯一落点。
+     顺带补赛道推断：云端 hotspot_item 上游不带 track，51 条里 50 条「未分类」
+     看起来就是「没有分类」，按标题/摘要/正文前 300 字做本地归类（只填空不覆盖）。
      ══════════════════════════════════════════════════════════════════════ */
-  var WF_PAYLOAD_MAP = [
-    ["item_id", "id"], ["ori_url", "oriUrl"], ["title", "title"],
-    ["summary", "summary"], ["content", "content"],
-    ["cover_url", "coverUrl"], ["thumbnail", "thumbnail"],
-    ["track", "track"], ["form", "form"],
-    ["form_confidence", "formConfidence"], ["form_conflict", "formConflict"],
-    ["clicks_count", "clicksCount"], ["share_count", "shareCount"],
-    ["like_count", "likeCount"], ["comment_count", "commentCount"],
-    ["watch_count", "watchCount"], ["user_name", "userName"],
-    ["public_time", "publicTime"], ["data_date", "dataDate"]
+  var WF_TRACK_WORDS = [
+    ["科技AI", ["人工智能", "大模型", "ChatGPT", "GPT", "AIGC", "算力", "深度学习", "AI工具", "AI"]],
+    ["科技数码", ["手机", "芯片", "华为", "苹果", "数码", "电脑", "发布会", "iPhone", "鸿蒙"]],
+    ["财富理财", ["基金", "股票", "理财", "投资", "A股", "比特币", "黄金", "利率", "存款", "保险"]],
+    ["创投商业", ["创业", "融资", "商业模式", "营收", "上市", "老板", "生意", "公司", "裁员"]],
+    ["房产楼市", ["房价", "楼市", "买房", "房地产", "房贷", "楼盘", "二手房"]],
+    ["汽车交通", ["汽车", "新车", "车企", "电车", "驾照", "交通", "比亚迪", "新能源车"]],
+    ["健康养生", ["健康", "养生", "疾病", "医生", "医院", "睡眠", "饮食", "癌症", "中医"]],
+    ["教育考试", ["高考", "考研", "学校", "教育", "老师", "学生", "考试", "家长", "大学"]],
+    ["学术研究", ["论文", "研究", "学术", "实验", "教授", "期刊", "课题"]],
+    ["职场发展", ["职场", "打工", "面试", "工资", "领导", "同事", "副业", "跳槽", "简历"]],
+    ["情感心理", ["情感", "婚姻", "离婚", "恋爱", "心理", "焦虑", "情绪", "亲密关系"]],
+    ["体育娱乐", ["明星", "电影", "综艺", "球赛", "奥运", "演员", "娱乐", "演唱会"]],
+    ["旅游出行", ["旅游", "旅行", "景区", "机票", "国庆", "出游", "自驾"]],
+    ["时尚潮流", ["时尚", "穿搭", "服装", "潮流", "同款"]],
+    ["美容美体", ["美容", "护肤", "化妆", "减肥", "整形", "抗衰"]],
+    ["乐活生活", ["家居", "美食", "菜谱", "养花", "宠物", "收纳", "生活"]],
+    ["搞笑幽默", ["搞笑", "段子", "笑话", "沙雕"]],
+    ["知识百科", ["科普", "为什么", "冷知识", "历史", "百科"]],
+    ["企业品牌", ["品牌", "企业", "官方", "公告"]],
+    ["文摘精选", ["文摘", "散文", "读书", "书摘", "书单"]],
+    ["人文资讯", ["社会", "新闻", "事件", "人物", "文化", "民生"]]
   ];
-  function wfToPayload(items) {
-    var out = [], i, k, src, v, row;
-    for (i = 0; i < (items || []).length; i++) {
-      src = items[i] || {};
-      if (!wfHttp(src.oriUrl) || !String(src.title || "").trim()) continue;
-      row = {};
-      for (k = 0; k < WF_PAYLOAD_MAP.length; k++) {
-        v = src[WF_PAYLOAD_MAP[k][1]];
-        if (v === undefined || v === null || v === "") continue;
-        row[WF_PAYLOAD_MAP[k][0]] = v;
+  function wfGuessTrack(r) {
+    var t = String((r && r.title) || "") + " " + String((r && r.summary) || "")
+          + " " + String((r && r.content) || "").slice(0, 300);
+    for (var i = 0; i < WF_TRACK_WORDS.length; i++) {
+      var ws = WF_TRACK_WORDS[i][1];
+      for (var k = 0; k < ws.length; k++) {
+        if (t.indexOf(ws[k]) >= 0) return WF_TRACK_WORDS[i][0];
       }
-      if (!row.item_id) row.item_id = wfItemId(String(src.oriUrl));
-      out.push(row);
     }
-    return out;
-  }
-  function wfContribute(items) {
-    var tok = window.__wbToken();
-    if (!tok) {
-      return Promise.resolve({ ok: false, error: "NOT_SIGNED_IN",
-        message: "未登录，结果只保留在本机浏览器" });
-    }
-    var payload = wfToPayload(items);
-    if (!payload.length) return Promise.resolve({ ok: false, error: "EMPTY" });
-    return _wfNativeFetch("/api/hotspot/sync/contribute", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-user-token": tok },
-      body: JSON.stringify({ items: payload })
-    }).then(function (r) { return r.json(); })
-      .catch(function (e) {
-        return { ok: false, error: "network",
-                 message: "共享库存连不上（" + String((e && e.message) || e) + "）" };
-      });
+    return "";
   }
 
   /* 云端库存 + 本机抓取结果合并：前端只认一个库，两边都喂进去 */
@@ -455,7 +445,7 @@
                   + String((r && r.error) || "抓取失败");
         return;
       }
-      job.pct = 86; job.stage = "写入共享库存…";
+      job.pct = 86; job.stage = "写入本机库存…";
       var m = wfAdd(r.items || []);
       job.count = (r.items || []).length;
       job.added = m.added; job.duplicate = m.duplicate;
@@ -469,27 +459,12 @@
         if (msg) job.notice += (job.notice ? "；" : "") + msg;
       }
       if (r.empty || !r.items || !r.items.length) {
-        finish(""); return;   // 空榜不写库，也不误报「已共享」
+        finish(""); return;   // 空榜不写库，也不误报成功
       }
-      /* 本地已落一份（抓取者立刻可见），再异步写共享库存，所有登录用户可见 */
-      return wfContribute(r.items).then(function (c) {
-        if (c && c.ok) {
-          job.cloudOk = true;
-          job.cloudAdded = c.added || 0;
-          job.cloudUpdated = c.updated || 0;
-          job.cloudDuplicate = c.duplicate || 0;
-          var n = (c.added || 0) + (c.updated || 0);
-          finish("✅ 已写入云端共享库存" + (n ? "（新增 " + c.added + " / 补充 " + c.updated + " 条）" : "")
-                 + "，所有登录用户可见");
-          /* 清缓存：下次读 /api/feed/library 会重新 pull，把共享条目拉回来 */
-          _HOTSPOT_CACHE = { at: 0, items: null };
-        } else {
-          job.cloudOk = false;
-          job.cloudError = String((c && (c.message || c.error)) || "未知原因");
-          finish("⚠️ 云端共享写入失败（" + job.cloudError
-                 + "），结果仍保留在本机浏览器，换设备/清缓存会丢");
-        }
-      });
+      /* __WEB_FIX_1201D__ 纯本地：不写云端，别的登录用户看不到这次抓取 */
+      finish("结果只保存在这台设备的浏览器（换设备或清缓存会丢）；"
+             + "主理人同步的库存才是所有登录用户可见");
+      return;
     }).catch(function (e) {
       job.state = "error"; job.pct = 100; job.stage = "抓取失败";
       job.error = String((e && e.message) || e);
@@ -624,7 +599,7 @@
     return {
       id: r.item_id, oriUrl: r.ori_url, title: r.title, summary: r.summary,
       content: r.content, coverUrl: r.cover_url, thumbnail: r.thumbnail,
-      track: r.track, form: wfFallbackForm(r),
+      track: r.track || wfGuessTrack(r), form: wfFallbackForm(r),
       formConfidence: r.form_confidence, formConflict: r.form_conflict,
       coverW: d.w || 0, coverH: d.h || 0,
       clicksCount: hpCount(r.clicks_count), shareCount: hpCount(r.share_count),

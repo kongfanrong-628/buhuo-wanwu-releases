@@ -1224,9 +1224,9 @@ body[data-view="module"][data-setwin="off"] #setwin[data-showtab="1"] .sw-tab{di
         </section>
         <div class="pv-deck">
           <div class="pv-grp"><span class="pv-grp-label">FILTER</span>
-            <button class="pv-chip on" data-pv-act="kind" data-kind="all">全部 <i id="pv-c-all">0</i></button>
+            <!-- __WEB_FIX_1201D__ 长文热点广场不显示贴图内容：贴图归贴图号板块 -->
+            <button class="pv-chip on" data-pv-act="kind" data-kind="all">全部长文 <i id="pv-c-all">0</i></button>
             <button class="pv-chip" data-pv-act="kind" data-kind="article">长文 <i id="pv-c-article">0</i></button>
-            <button class="pv-chip" data-pv-act="kind" data-kind="sticker">贴图 <i id="pv-c-sticker">0</i></button>
             <button class="pv-chip" data-pv-act="kind" data-kind="ori">原创 <i id="pv-c-ori">0</i></button>
           </div>
           <div class="pv-grp"><span class="pv-grp-label">SORT</span>
@@ -1252,8 +1252,7 @@ body[data-view="module"][data-setwin="off"] #setwin[data-showtab="1"] .sw-tab{di
         </div>
         <div class="pv-masonry" id="pv-grid"><div class="pv-empty">正在读取本地初始化库存…</div></div>
         <div class="pv-tail"><span id="pv-tail-txt">END OF FEED</span><button class="pv-load" id="pv-more" data-pv-act="more">加载更多 ↓</button></div>
-        <div class="pv-sec-head"><b>公众号账号榜</b><span>阅读增长 / 综合实力 / 头条增长 · 看榜选账号 → 抓作品 → 二创</span></div>
-        <div id="plat-rank-board"></div>
+        <!-- __WEB_FIX_1201D__ 12-01 胜元：「榜单榜不应该出现在热点广场，这是灵感库的」 -->
       </div>
     </div>
   </div>
@@ -1962,6 +1961,9 @@ body[data-view="module"][data-setwin="off"] #setwin[data-showtab="1"] .sw-tab{di
     <div class="module-title" data-page-node-id="QejWU2yskmL5oEnBHSMaYW">📡 灵感库</div>
     <div class="module-subtitle" data-page-node-id="OhxpJAbYRAW2RTAL72eKLM">万物抓取 · 公众号平台榜单 · 收藏文章（抓到就能一键转创作）</div>
   </div>
+
+  <!-- __WEB_FIX_1201D__ 公众号平台榜单只属于灵感库（reorgInsp 会把它收进 plat 详情窗） -->
+  <div id="plat-rank-board"></div>
 
   <!-- ── P1-7（2026-10-13）：抓取三通道 ── -->
   <div class="card" id="f3-card" style="border-left:4px solid #0EA5E9;margin-bottom:var(--space-4);padding:var(--space-4)">
@@ -3799,6 +3801,26 @@ body[data-skin="night"] .bw-title{color:#e8eef0}
 body[data-skin="night"] .bw-tag{background:#253038}
 @media(max-width:1000px){.bw-list{column-count:var(--h10-cols,3)}}
 @media(max-width:680px){.bw-list{column-count:var(--h10-cols,2)}}
+
+/* __WEB_FIX_1201D__ 贴图热点广场：与长文 v4 同一套视觉语言（hero + deck + chip） */
+#sticker-plaza{--sp-acid:#c8ff3d;--sp-ink:#e9eee6;--sp-ink2:#8b9689;--sp-line:rgba(255,255,255,.12)}
+#sticker-plaza .sp-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:6px 2px 14px;border-bottom:1px solid var(--sp-line);margin-bottom:14px}
+#sticker-plaza .sp-eyebrow{font-size:10px;letter-spacing:.16em;color:var(--sp-ink2)}
+#sticker-plaza .sp-hero h2{margin:6px 0 5px;font-size:27px;font-weight:800;color:var(--sp-ink);line-height:1.15}
+#sticker-plaza .sp-hero h2 em{font-style:normal;color:var(--sp-acid)}
+#sticker-plaza .sp-hero p{margin:0;font-size:11px;color:var(--sp-ink2)}
+#sticker-plaza .sp-stats{display:flex;gap:24px}
+#sticker-plaza .sp-stat{text-align:right}
+#sticker-plaza .sp-stat b{display:block;font-size:22px;color:var(--sp-ink);line-height:1.1}
+#sticker-plaza .sp-stat span{font-size:9px;letter-spacing:.12em;color:var(--sp-ink2)}
+#sticker-plaza .sp-deck{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 11px;border:1px solid var(--sp-line);border-radius:10px;background:rgba(255,255,255,.02);margin-bottom:12px}
+#sticker-plaza .sp-deck .feed-tools,#sticker-plaza .sp-deck .feed-filters{margin-bottom:0}
+#sticker-plaza .sp-deck .feed-tracks{margin:0;width:100%}
+#sticker-plaza .sp-lbl{font-size:9px;letter-spacing:.12em;color:var(--sp-ink2);text-transform:uppercase}
+#sticker-plaza .feed-track-chip{height:26px;padding:0 10px;border-radius:5px;font-size:10.5px;background:rgba(255,255,255,.03);border-color:var(--sp-line);color:var(--sp-ink2)}
+#sticker-plaza .feed-track-chip:hover{border-color:var(--sp-acid);color:var(--sp-acid)}
+#sticker-plaza .feed-track-chip.on{background:transparent;border-color:var(--sp-acid);color:var(--sp-acid);font-weight:700}
+#sticker-plaza .feed-wrap{margin-top:0}
 </style>
 
 <!-- 📁 我的素材库 · 全局弹层（DOM 唯一；2026-10-30 从漫画版 IP 面板移出，文章/漫画/贴图共用） -->
@@ -4341,10 +4363,9 @@ document.querySelectorAll('#sidebar .menu-item').forEach(item=>{
     if(modName==='comic-image')refreshComicImageModule();
     if(modName==='comic-export')refreshComicExportModule();
     if(modName==='inspiration')refreshInspirationModule();
-    // 🔴 2026-11-09 热点广场独立栏目：进模块就备好平台榜单 + 10w+ 爆文
+    // __WEB_FIX_1201D__ 榜单只在打开灵感库时初始化，热点广场不再碰它
     if(modName==='feed-plaza'){
       setTimeout(function(){
-        try{ if(typeof loadPlatRank==='function') loadPlatRank(); }catch(e){}
         try{ if(typeof loadHot10Board==='function') loadHot10Board(); }catch(e){}
       },0);
     }
@@ -18552,7 +18573,7 @@ document.addEventListener('click', async function(e){
   const FEED_TRACKS=['人文资讯','知识百科','健康养生','时尚潮流','乐活生活','旅游出行','搞笑幽默','情感心理','体育娱乐','美容美体','文摘精选','财富理财','科技数码','科技AI','创投商业','汽车交通','房产楼市','职场发展','教育考试','学术研究','企业品牌'];
   let _feedItems=[], _feedAuto={enabled:true,lastAutoFetch:''}, _feedMode='track';  /* __WEB_FEED_UI_V4_1201__ 默认指定赛道：全量榜主理人已同步，用户自抓等于花钱买重复；补抓真正有用的场景是主理人没覆盖的冷门赛道 */
   let _feedQ='', _feedFDate='', _feedFMode='', _feedFSort='date', _feedDelegated=false;
-  let _feedShowShells=false;   // 是否展开「无图无正文」的空壳条目（默认折叠）
+  let _feedShowShells=false, _feedVisible=null;   /* __WEB_FIX_1201D__ 可见集合：统计与卡片同源 */
   /* 🔴 2026-11-23（胜元）：长文与贴图共用同一份库存，只是两种呈现方式。
      红狐上游不返回内容形态，禁止按 ctype 把条目分流到某一板块。 */
   let _feedTrack='';   // 1.0.7+ 赛道浏览筛选（'' = 全部），与「抓取方式」的赛道选择相互独立
@@ -18836,6 +18857,7 @@ document.addEventListener('click', async function(e){
     if(_feedFSort==='share') list.sort((a,b)=>feedNum(b.shareCount)-feedNum(a.shareCount));
     else list.sort((a,b)=>String(b.dataDate||'').localeCompare(String(a.dataDate||''))||(feedOrder(a)-feedOrder(b)));
     if(list.length>600) list=list.slice(0,600);   // 排序后截断=保留最新/最热600条，防DOM爆炸
+    _feedVisible=list;   /* __WEB_FIX_1201D__ 顶部数字与赛道 chips 都以此为准 */
     const _miss=_all.filter(x=>!_isEmpty(x)&&!feedHttps(x.coverUrl||x.thumbnail)).length;
     const _fixbar=_miss?('<div class="feed-fixbar" id="feed-fixbar">有 <b>'+_miss+'</b> 条没有首图（红狐榜单本身不带）'
       +'<button class="feed-fixbtn" data-feed-act="fix-all" title="逐条走红狐抓真实首图；已抓过的走 30 天缓存、不再扣分">🖼 一键补真图（约 '+(_miss*5)+' 分）</button>'
@@ -18851,11 +18873,16 @@ document.addEventListener('click', async function(e){
       +'<div class="d-empty" id="feed-empty" style="display:none">没有符合条件的内容，换个筛选条件试试</div>';
     feedApplyFilter();
     feedApplyCols();          // B3：重建后把密度变量补回（DOM 刚被替换）
+    const latest=_feedItems.reduce((m,x)=>String(x.dataDate||'')>m?String(x.dataDate||''):m,'');
     const meta=document.getElementById('feed-meta');
-    if(meta){
-      const latest=_feedItems.reduce((m,x)=>String(x.dataDate||'')>m?String(x.dataDate||''):m,'');
-      meta.textContent='库存 '+_feedItems.length+' 条 · 最新数据日期 '+(latest||'—')+' · T+1 快照';
-    }
+    /* __WEB_FIX_1201D__ 12-01 胜元：「显示有51个，但只有7个」——
+       旧文案写的是全量库存，卡片却是按形态/空壳/残缺过滤后的可见集合，两边对不上。
+       现在明写「贴图 N 条（库存共 M 条）」，并把 hero 三个统计都绑定到可见集合。 */
+    if(meta) meta.textContent='贴图 '+list.length+' 条（库存共 '+_feedItems.length+' 条） · 最新数据日期 '+(latest||'—')+' · T+1 快照';
+    const spT=document.getElementById('sp-st-total'), spK=document.getElementById('sp-st-tracks'), spL=document.getElementById('sp-st-latest');
+    if(spT) spT.textContent=list.length;
+    if(spL) spL.textContent=latest||'—';
+    if(spK){ const ts={}; for(let i=0;i<list.length;i++){ const t=String(list[i].track||''); if(t) ts[t]=1; } spK.textContent=Object.keys(ts).length; }
     /* 🔴 2026-11-13（胜元截图：整屏「暂无封面（仅文字情报）」却没人解释为什么）：
        榜单当日没出时后端会回落到关键词搜索，那批条目**天生没有封面和正文**。
        原来这个事实只写在一次 6 秒 toast 里，用户看到一屏灰卡却得不到任何解释，
@@ -18932,7 +18959,8 @@ document.addEventListener('click', async function(e){
       +(_feedMode==='keyword'?'· ⚠️ 关键词结果通常没有封面图，会显示为文字卡片\n':'')
       +'· 三种方式互斥，一次只抓一种；想多抓请分次进行\n'
       +'· 抓到的内容存入库存，保留 30 天，之后查看免费\n'
-      +(window.__FU_WEB?'· ✅ 抓取结果写入云端共享库存，所有登录用户都能看到\n':'')
+      +(window.__FU_WEB?'· 抓取结果只存在这台设备的浏览器（换设备/清缓存会丢）\n':'')
+      +(window.__FU_WEB?'· 主理人同步的库存由服务端下发，所有登录用户都能看到\n':'')
       +'\n继续？';
     if(!window.confirm(tip)) return;
     const btn=document.getElementById('feed-go');
@@ -19040,7 +19068,8 @@ document.addEventListener('click', async function(e){
   // 1.0.7+ 赛道浏览 chips：把库存按赛道分组，点即筛选（与抓取模式的赛道选择独立）
   function feedRenderTracks(){
     const host=document.getElementById('feed-tracks'); if(!host) return;
-    const all=_feedItems||[];
+    /* __WEB_FIX_1201D__ 与卡片同源，别再拿全量 51 条去算 chips */
+    const all=_feedVisible||_feedItems||[];
     const order=['人文资讯','知识百科','健康养生','时尚潮流','乐活生活','旅游出行','搞笑幽默','情感心理','体育娱乐','美容美体','文摘精选','财富理财','科技数码','科技AI','创投商业','汽车交通','房产楼市','职场发展','教育考试','学术研究','企业品牌'];
     const present=order.filter(t=>all.some(x=>String(x.track||'')===t));
     const extra=Array.from(new Set(all.map(x=>String(x.track||'')).filter(t=>t&&order.indexOf(t)<0)));
@@ -19672,7 +19701,7 @@ document.addEventListener('click', async function(e){
            切到任一板块都是刚抓回的新数据。 */
         var _h10Mode=b.getAttribute('data-h10-mode')||'all';
         var _h10Name=(_h10Mode==='original')?'原创爆款':'10W+ 总榜';
-        if(!window.confirm('抓取「'+_h10Name+'」：整体只扣 5 积分。结果写入云端共享库存，所有登录用户都能看到。继续？')) return;
+        if(!window.confirm('抓取「'+_h10Name+'」：整体只扣 5 积分。结果只存在这台设备的浏览器（换设备/清缓存会丢）；主理人同步的库存才是所有登录用户可见。继续？')) return;
         const _ph=document.getElementById('h10-progress');
         window.feedProgress(_ph,true,'正在提交抓取任务…',6);
         apiPost('/api/feed/refresh-async',{mode:_h10Mode},{timeout:20000}).then(function(j){
@@ -20127,13 +20156,15 @@ document.addEventListener('click', async function(e){
     return all.filter(function(x){ return feedFormOf(x)!=='comic'; });   // 🔴 漫画不进广场（11-25 胜元拍板）
   }
   function pvFilter(base){
+    /* __WEB_FIX_1201D__ 12-01 胜元：「热点广场为什么会有贴图内容显示？」
+       长文板块严格排除 sticker；贴图内容只在贴图号板块看。
+       全部长文 = article + unknown（unknown 不是贴图，保留不丢条目）。 */
     return base.filter(function(x){
       const f=feedFormOf(x);
-      if(_pvKind==='article') return f==='article'||f==='unknown';       // unknown 两边可见（11-23 拍板）
-      if(_pvKind==='sticker') return f==='sticker'&&!pvIsInc(x);         // 残缺条目不冒充贴图（1.0.76 规则）
+      if(f==='sticker') return false;
+      if(_pvKind==='article') return f==='article';
       if(_pvKind==='ori') return String(x.mode||'').indexOf('原创')>=0;
-      if(f==='sticker'&&pvIsInc(x)) return false;                        // 全部视图同样排除残缺贴图
-      return true;
+      return f==='article'||f==='unknown';
     });
   }
   function pvApplyCols(){
@@ -20223,7 +20254,8 @@ document.addEventListener('click', async function(e){
                   keyword: '关键词「' + kw + '」' }[mode] || mode;
     if (!window.confirm('本次按【' + label + '】抓取，扣 5 积分。\n\n'
       + '· 榜单 T+1：每日 18:30 后才出昨日数据，之前查到会是空的\n'
-      + '· 结果写入云端共享库存，所有登录用户都能看到\n\n继续？')) return;
+      + '· 结果只保存在这台设备的浏览器，不写入共享库存\n'
+      + '· 主理人同步的库存由服务端下发，所有登录用户都能看到\n\n继续？')) return;
     var btn = document.getElementById('pv-grab');
     var tipEl = document.getElementById('pv-ptip');
     function tip(s) { if (tipEl) tipEl.textContent = s; }
@@ -20338,7 +20370,8 @@ document.addEventListener('click', async function(e){
             _platAccounts=cached[key].items; _platTried=true;
           }else{ _platAccounts=[]; }
         }catch(e){ _platAccounts=[]; }
-        platRender(); platFetch(); return; }
+        /* __WEB_FIX_1201D__ 只切视图读缓存，绝不自动扣费抓取 */
+        platRender(); return; }
       if(act==='refresh'){ platFetch(); return; }
       if(act==='works'){ platWorksLoad(b.dataset.name||''); return; }
       if(act==='rewrite'){ platRewrite(b.dataset.url||'', b.dataset.title||''); return; }
@@ -20349,6 +20382,9 @@ document.addEventListener('click', async function(e){
   }
   function platFmt(v){ if(v==null||v==='') return '—'; const n=Number(v); if(!isNaN(n)&&n>=10000) return (n/10000).toFixed(1)+'w'; return String(v); }
   function platRender(){
+    /* __WEB_FIX_1201D__ 12-01：榜单容器搬进灵感库后，初始化路径只剩 inspDetail('plat')。
+       任何一次渲染都顺手确保 delegate 已绑，避免出现「按钮看得见但点了没反应」。 */
+    platEnsureDelegate();
     const host=document.getElementById('plat-rank-board'); if(!host) return;
     const tabs=_PLAT_TABS.map(function(t){ const on=_platKind===t[0]; return '<button data-plat-act="tab" data-kind="'+t[0]+'" style="font-size:12px;font-weight:700;padding:5px 12px;border-radius:8px;border:1px solid var(--border-light);cursor:pointer;font-family:inherit;background:'+(on?'var(--pri)':'var(--card-solid)')+';color:'+(on?'#fff':'var(--text-2)')+'">'+t[1]+'<span style="font-size:10px;font-weight:400;opacity:.75;margin-left:3px">'+t[2]+'</span></button>'; }).join('');
     let catSel='';
@@ -20359,7 +20395,7 @@ document.addEventListener('click', async function(e){
     let bodyHtml;
     if(_platRL){ bodyHtml='<div class="d-empty">正在拉取榜单…</div>'; }
     else if(_platErr){ bodyHtml='<div class="d-empty" style="color:#dc2626">榜单抓取失败：'+feedAttr(_platErr)+'<div style="margin-top:8px"><button class="feed-btn" data-plat-act="refresh">重试</button></div></div>'; }
-    else if(!_platAccounts.length){ bodyHtml='<div class="d-empty">'+(_platTried?'该榜单暂无数据（换个榜单/分类，或稍后再试）':'点上方榜单标签加载 · 每次拉榜扣 5 积分')+'</div>'; }
+    else if(!_platAccounts.length){ bodyHtml='<div class="d-empty">'+(_platTried?'该榜单暂无数据，点右上「抓取榜单」拉新':'点右上「🔄 抓取榜单」按钮加载 · 按次扣 5 积分')+'</div>'; }
     else {
       bodyHtml='<div class="plat-list">'+_platAccounts.map(function(a){
         const av=a.avatar?('<img class="plat-ava" src="'+feedAttr(feedHttps(a.avatar)||a.avatar)+'" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'):'';
@@ -20390,12 +20426,12 @@ document.addEventListener('click', async function(e){
       }
       worksHtml='<div style="margin-top:12px"><div class="plat-head"><b>📄 「'+feedAttr(_platAcct)+'」的作品</b><span>按发布时间新→旧；「完整抓取并二创」会抓原文全文并进二创改写（消耗 5 积分），只想看原文点「原文 ↗」</span></div>'+inner+'</div>';
     }
+    /* __WEB_FIX_1201D__ 12-01 胜元：「需要有点击抓取的选项，而不是点击图标抓取」
+       11-25 把扣费入口收敛进 tab 的做法作废——切标签不该偷偷扣 5 分。
+       现在常驻一个明确的文字按钮，只有点它才 platFetch（内部仍有扣分确认）。 */
     host.innerHTML='<div class="plat-wrap"><div class="plat-head"><b>🏛 公众号平台榜单</b>'
-      /* 🔴 2026-11-25（胜元：「需要」撤掉常驻的刷新榜单按钮）：
-         榜单本身不进主理人同步范围，仍由用户按需拉取——但入口收敛到「点榜单标签」
-         （tab handler 里调 platFetch，带扣 5 积分确认），不再在标题栏常驻一个扣费按钮。
-         失败态「重试」也保留，属于用户主动点的知情消费。 */
-      +'<span style="margin-left:auto;font-size:.7rem;color:var(--text-3)">点上方榜单标签加载 · 每次拉榜扣 5 积分 · 已缓存的打开即见</span></div>'
+      +'<span style="margin-left:auto;font-size:.7rem;color:var(--text-3)">切标签只读本机缓存 · 需点「抓取榜单」才拉新（按次扣 5 积分）</span>'
+      +'<button class="feed-btn pri" data-plat-act="refresh" style="margin-left:10px" title="主动点击才扣费">🔄 抓取榜单（5 积分）</button></div>'
       +'<div class="plat-tabs">'+tabs+catSel+'</div>'+bodyHtml+worksHtml+'</div>';
   }
   function loadPlatRank(){ const host=document.getElementById('plat-rank-board'); if(!host) return; platEnsureDelegate();
@@ -20511,9 +20547,14 @@ document.addEventListener('click', async function(e){
     } else {
       if(k==='sticker'){
         // 1.0.7：贴图号首页 = 真实抓取的初始化图文库存（打开即见，不联网）
-        html+='<div class="d-card d12" style="cursor:default;min-height:0"><h3><span class="d-dot" style="background:var(--pri)"></span>贴图热点广场<span class="more" id="feed-meta">读取本地库存…</span></h3>'
+        html+='<div class="d-card d12" style="cursor:default;min-height:0" id="sticker-plaza">'
           +'<div class="feed-wrap">'
-          +'<div class="feed-head"><span class="feed-h3">近期 10w+ 内容</span><span class="feed-meta" id="feed-sub">初始化库存 · 打开即见 · 不联网</span></div>'
+          +'<div class="sp-hero"><div><div class="sp-eyebrow">HOT FEED / REAL DATA / T+1 SYNC</div>'
+          +'<h2>贴图<em>热点广场</em></h2>'
+          +'<p id="feed-meta">读取本地库存…</p></div>'
+          +'<div class="sp-stats"><div class="sp-stat"><b id="sp-st-total">—</b><span>STICKERS</span></div>'
+          +'<div class="sp-stat"><b id="sp-st-tracks">—</b><span>TRACKS</span></div>'
+          +'<div class="sp-stat"><b id="sp-st-latest">—</b><span>LATEST</span></div></div></div>'
           /* 🔴 2026-11-25（胜元：「去除没必要显示的文字」）：原绿色长提示条整段撤掉——
              形态归类/版权/T+1/30天清理 全是内部实现说明，不是用户要看的内容。
              界面只保留「资讯由主理人统一同步」一行状态 + 筛选控件。 */
@@ -20523,6 +20564,7 @@ document.addEventListener('click', async function(e){
              同一批榜，纯属让用户花钱买重复数据。
              ⚠️ 下面的 h10-refresh / feed-go handler 保留给主理人端同步流程用，
                 只是用户界面不再摆这些控件；handler 内已做 null 保护，删 DOM 不会报错。 */
+          +'<div class="sp-deck"><span class="sp-lbl">GRAB / FILTER</span>'
           +'<div class="feed-tools" style="padding:6px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
           +'<span class="feed-lbl" style="color:var(--text-3)">📡 主理人已同步最新 · 也能按赛道自己补抓</span>'
           /* __WEB_FEED_UI_1201__ 🔴 2026-12-01（胜元「网页端需要站内抓取，用户指定赛道抓取的重要功能」）：
@@ -20549,6 +20591,7 @@ document.addEventListener('click', async function(e){
           +'<select class="feed-select" id="feed-fmode"><option value="">全部来源</option><option>初始化库存</option><option>全量</option><option>指定赛道</option><option>关键词</option><option>AI垂类</option></select>'
           +'<select class="feed-select" id="feed-fsort"><option value="date">按数据日期</option><option value="share">按分享数</option></select>'
           +'<button class="feed-btn" data-feed-act="ocr">🛡 成图合规自检</button></div>'
+          +'</div>'
           +'<div id="feed-regen-slot"></div><div id="feed-board"><div class="d-empty">正在读取本地初始化库存…</div></div>'
           +'</div></div>';
       } else {
@@ -20556,11 +20599,15 @@ document.addEventListener('click', async function(e){
         html+='<div class="d-card d8" style="min-height:150px;cursor:default"><h3><span class="d-dot" style="background:var(--pri)"></span>'+SEC[k].name+' · 从哪开始<span class="more">四步出稿</span></h3>'+
           '<div class="d-list" style="padding:6px 2px;line-height:2">① 漫画选题：借热点定主题 → ② 漫画脚本：出分镜提示词<br>③ 漫画生图：按分镜批量出图 → ④ 漫画导出：质检并导出公众号 HTML<br><span style="font-size:.72rem;color:var(--text-3)">想固定主角形象，先去「IP 素材库」上传一张参考图。</span></div></div>';
       }
-      html+=(CARDS[k]||[]).map(c=>
-        '<div class="d-card d4" style="min-height:150px" onclick="v2.open(\''+c[0]+'\')">'+
-        '<h3><span class="d-dot" style="background:var(--pri)"></span>'+esc(c[2])+'<span class="more">进入 ›</span></h3>'+
-        '<div class="d-list" style="flex:1">'+esc(c[3])+'</div>'+
-        '<div style="margin-top:auto;font-size:.68rem;color:var(--pri);font-weight:600">进入操作 ›</div></div>').join('');
+      /* __WEB_FIX_1201D__ 12-01 胜元：「最下面这个不需要添加」——
+         贴图号首页底部 5 张功能卡（二创/文案/封面/全套/导出）撤掉，侧栏本来就有入口。 */
+      if(k!=='sticker'){
+        html+=(CARDS[k]||[]).map(c=>
+          '<div class="d-card d4" style="min-height:150px" onclick="v2.open(\''+c[0]+'\')">'+
+          '<h3><span class="d-dot" style="background:var(--pri)"></span>'+esc(c[2])+'<span class="more">进入 ›</span></h3>'+
+          '<div class="d-list" style="flex:1">'+esc(c[3])+'</div>'+
+          '<div style="margin-top:auto;font-size:.68rem;color:var(--pri);font-weight:600">进入操作 ›</div></div>').join('');
+      }
     }
     return html;
   }

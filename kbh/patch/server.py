@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT") or 8899)
 # 部署版本指纹：写进 /api/health，用来确认线上跑的到底是哪一版代码。
 # 2026-11-09 加：改了 Origin 却仍报 401，必须能分清「没部署成功」和「部署了但没修好」。
-BUILD_ID = "2026-12-01-cloud-contribute"
+BUILD_ID = "2026-12-01-local-fetch"
 
 # 抓取模块单独放一层：它 import 失败也不该拖累整站
 sys.path.insert(0, os.path.join(ROOT, "fetcher"))
@@ -774,7 +774,10 @@ def _cloud_rpc_anon(fn, payload, timeout=15):
 # 总量 5000 + 已有条目只补空不覆盖」压到最小，且碰不到云端主库与积分。
 # 要彻底堵死，后续在此接一次云端只读验票（state/whoami）即可。
 
-CONTRIB_ENABLED = (os.environ.get("HOTSPOT_CONTRIBUTE") or "1").strip() != "0"
+# __WEB_FIX_1201D__ 12-01 胜元二次拍板：用户自己抓的内容**纯本机**，
+# 只有主理人/开发者同步到云端 hotspot_item 的库存才对所有登录用户可见。
+# 写共享库存的端点与 pull 合并代码保留但整体关闭，随时可一键回开。
+CONTRIB_ENABLED = False
 CONTRIB_DIR = os.path.join(ROOT, "_contrib")
 CONTRIB_FILE = os.path.join(CONTRIB_DIR, "hotspot.json")
 CONTRIB_MAX_ITEMS = 5000
