@@ -8531,7 +8531,21 @@ window.openRegenPanel=function(c,label,mountEl){
         referer:c.referer||''
       },{timeout:120000});
       if(!d.success||!(d.images||[]).length){
-        out.innerHTML='<div style="font-size:.72rem;color:#dc2626">⚠️ '+escapeHtml(d.error||'生成失败')+'</div>';
+        /* 🔴 2026-12-02：原来只显示 d.error（机器码 rpc_error），把 d.message 里的
+           真实原因（登录已失效/积分不足）吞了，用户只看到一串英文不知所措。
+           现在优先显示人话 message，登录失效给可执行重登提示。 */
+        const _emsg=String((d&&(d.message||d.error))||'生成失败');
+        const _need=!!(d&&d.need_login)||/need_login|invalid_grant|登录已失效|not_signed_in/i.test(_emsg);
+        out.innerHTML='<div style="font-size:.72rem;color:#dc2626;line-height:1.7">⚠️ '+escapeHtml(_emsg)
+          +(_need?'<br><span style="color:#b45309">会员账号登录已失效，重新登录后再试；本次未扣分。</span>'
+                 +'<br><button type="button" class="btn btn-xs btn-primary" id="rwregen-relogin" style="margin-top:6px">🔑 去重新登录</button>':'')+'</div>';
+        if(_need){
+          const rl=document.getElementById('rwregen-relogin');
+          if(rl)rl.onclick=()=>{
+            try{localStorage.removeItem('buhuo_web_auth_v1');}catch(e){}
+            if(typeof window.__wbOpenLogin==='function')window.__wbOpenLogin();
+          };
+        }
         go.disabled=false;go.textContent='✨ 生成新图';return;
       }
       const im=d.images[0];
@@ -8967,19 +8981,22 @@ window.rwBatchRegen=function(jobs){
           if(!State.typesetImages.some(x=>x.filename===rec.filename))State.typesetImages.push(rec);
           ok.push({im:im,label:job.label});
         }else{
-          const _e=(d&&d.error)||'生成失败';
-          fails.push({t:job.label,e:_e});
-          // 🔴 2026-11-09：Key 失效/余额不足属于「整批都不可能成功」，
-          //    继续一张张撞只会白等 1-2 分钟还刷一堆同样的红字 → 立刻停整批。
-          if(/key|密钥|未设置|无效|过期|余额|积分|insufficient|not_logged_in|401|402|403/i.test(String(_e))){
+          // 🔴 2026-12-02：优先取 message（人话），error 只是机器码（rpc_error 等）。
+          //    need_login 单独标记，别再误判成「生图 Key 没配」。
+          const _e=String((d&&(d.message||d.error))||'生成失败');
+          const _login=!!(d&&d.need_login)||/need_login|invalid_grant|登录已失效|not_signed_in/i.test(_e);
+          fails.push({t:job.label,e:_e,login:_login});
+          // 🔴 整批都不可能成功的错误（登录失效/额度/积分）→ 立刻停，别白等。
+          if(_login||/key|密钥|未设置|无效|过期|余额|积分|insufficient|not_logged_in|401|402|403/i.test(_e)){
             window._rwBatchStopReason=_e;
             window._rwBatchAbort=true;
           }
         }
       }catch(e){
         const _e=(e&&e.message)||String(e);
-        fails.push({t:job.label,e:_e});
-        if(/key|密钥|未设置|无效|过期|余额|积分|insufficient|401|402|403/i.test(String(_e))){
+        const _login=/need_login|invalid_grant|登录已失效|not_signed_in/i.test(_e);
+        fails.push({t:job.label,e:_e,login:_login});
+        if(_login||/key|密钥|未设置|无效|过期|余额|积分|insufficient|401|402|403/i.test(String(_e))){
           window._rwBatchStopReason=_e; window._rwBatchAbort=true;
         }
       }
@@ -9016,14 +9033,22 @@ window.rwBatchRenderResult=function(ok,fails){
     // 🔴 2026-11-09：原来错误串截 40 字 + 固定一句「生图需先配好 Key」，
     //    把「参考图不合法」也硬说成 Key 问题（实测图3就是 webp 被判非图片）。
     //    现在按 err_code/文案分两类：换 Key 类给设置按钮，换图类告诉用户换图。
-    const authLike=f=>/key|密钥|未设置|无效|过期|余额|积分|insufficient|401|402|403/i.test(String(f.e));
+    // 🔴 2026-12-02：登录失效（need_login / invalid_grant）与 Key 问题是两回事，
+    //    别混进 authLike 再引导去填 Key —— 网页端生图走云端积分，根本没有 Key 可填。
+    const loginLike=f=>!!(f&&f.login)||/need_login|invalid_grant|登录已失效|not_signed_in/i.test(String(f.e));
+    const asksLogin=fails.some(loginLike);
+    const authLike=f=>!loginLike(f)&&/key|密钥|未设置|无效|过期|余额|积分|insufficient|401|402|403/i.test(String(f.e));
     const asksKey=fails.some(authLike);
     h+='<div style="font-size:.66rem;color:#dc2626;margin-bottom:6px;line-height:1.7">失败：'
       +fails.map(f=>escapeHtml(f.t)+'（'+escapeHtml(String(f.e).slice(0,160))+'）').join('<br>')
       +'<br><span style="color:var(--text-muted)">'
-      +(asksKey?'生图 Key 没配或已失效，这一批剩下的没再白试。'
-               :'这几张是参考图本身不能用（格式/损坏），换图或直接用文字重绘。')
+      +(asksLogin?'会员账号登录已失效，重新登录后再试；本次没扣分，也没再白试。'
+                 :asksKey?'生图 Key 没配或已失效，这一批剩下的没再白试。'
+                         :'这几张是参考图本身不能用（格式/损坏），换图或直接用文字重绘。')
       +'</span></div>';
+    if(asksLogin){
+      h+='<button class="btn btn-xs btn-primary" data-rwb-relogin="1" style="margin-bottom:6px">🔑 去重新登录</button> ';
+    }
     if(asksKey){
       h+='<button class="btn btn-xs btn-primary" data-rwb-openkey="1" style="margin-bottom:6px">⚙️ 去设置填/换生图 Key</button> ';
     }
@@ -9068,6 +9093,14 @@ document.getElementById('rw-ref-panel').addEventListener('click',e=>{
          setTimeout(function(){ const el=document.getElementById('set-key-image');
            if(el){ el.scrollIntoView({block:'center'}); el.focus(); } },300); }
     catch(e){ toast('请点右上角 ⚙️ 设置 → 生图密钥','error'); }
+    return;
+  }
+  if(ds.rwbRelogin!==undefined){
+    // 🔴 2026-12-02：登录已失效（token 2h 过期）→ 直接弹登录框，别让用户找。
+    //    清掉过期 token，避免带着死令牌反复撞 401。
+    try{ localStorage.removeItem('buhuo_web_auth_v1'); }catch(e){}
+    toast('登录已失效，请重新登录会员账号（本次未扣分）','error');
+    if(typeof window.__wbOpenLogin==='function')window.__wbOpenLogin();
     return;
   }
   if(ds.rwbIns!==undefined){

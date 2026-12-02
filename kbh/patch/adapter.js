@@ -1153,6 +1153,10 @@
       setTimeout(function () { u.focus(); }, 30);
     }
     function close_() { mask.classList.remove("on"); }
+    /* 🔴 2026-12-02：token 2h 过期后生图扣费返回 rpc_error / need_login，
+       业务面板需要直接弹登录框（不能只提示「请登录」让用户自己找胶囊）。
+       暴露给 index.html 的生图失败回执调用。 */
+    window.__wbOpenLogin = open_;
 
     function submit() {
       var uv = (u.value || "").trim();

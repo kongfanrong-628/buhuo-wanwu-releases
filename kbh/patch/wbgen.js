@@ -95,7 +95,18 @@
       p_meta: null
     }).then(function (res) {
       var data = res && res.data, error = res && res.error;
-      if (error) return { ok: false, error: "rpc_error", message: error.message || "扣费失败" };
+      if (error) {
+        /* 🔴 2026-12-02：token 2h 到期后 RPC 返回 401 invalid_grant，
+           旧代码压成 rpc_error 又只显示 d.error（机器码）——用户只看到
+           「rpc_error」，不知道要去重登。这里识别登录失效并给人话回执。 */
+        var em = String((error && (error.message || error.error_description)) || "");
+        if (/invalid_grant|invalid_client|401|another client|not_signed_in/i.test(em)) {
+          return { ok: false, error: "need_login", need_login: true,
+                   message: "登录已失效（会员账号令牌过期）。请点右上角头像重新登录，再生成；本次未扣分。" };
+        }
+        return { ok: false, error: "rpc_error", need_login: false,
+                 message: "扣费服务暂时不可用（" + (em || "RPC 错误") + "）。本次未扣分，可稍后重试。" };
+      }
       if (!data || data.ok === false) {
         if (data && data.error === "insufficient") {
           return { ok: false, error: "insufficient", message: "积分不足：需要 " + data.need + " 分，当前 " + data.balance + " 分", balance: data.balance };
@@ -161,7 +172,7 @@
     var perCall = COST; // 每次提交扣 3 分（n>1 时桌面端会分多次，这里一次一张）
 
     return pay(perCall, { prompt: prompt, template: req.image_type || "gen" }).then(function (p) {
-      if (!p.ok) return { success: false, error: p.error, message: p.message, need_login: p.error === "not_signed_in" };
+      if (!p.ok) return { success: false, error: p.error, message: p.message, need_login: !!p.need_login || p.error === "not_signed_in" };
       var body = {
         prompt: prompt, size: size, n: 1, ticket: p.ticket,
         user_id: p.userId, images: [], async: true
@@ -396,7 +407,7 @@
       return pay(COST, { prompt: prompt, template: "ref-regen" }).then(function (p) {
         if (!p.ok) {
           return { success: false, error: p.error, message: p.message,
-                   need_login: p.error === "not_signed_in" };
+                   need_login: !!p.need_login || p.error === "not_signed_in" };
         }
         return submitAndPoll(prompt, size, [dataUrl], p);
       });
