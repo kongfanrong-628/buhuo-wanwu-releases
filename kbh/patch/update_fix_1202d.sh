@@ -69,8 +69,13 @@ done
 N=$(grep -c -F "out.innerHTML='<div style=\"font-size:.72rem;color:#dc2626\">⚠️ '+escapeHtml(d.error||'生成失败')" "$TMP/index.html" || true)
 [ "$N" = "0" ] || { echo "FAIL: 单张面板仍只显示裸机器码 x$N，线上未动"; rm -rf "$TMP"; exit 1; }
 
-node --check "$TMP/wbgen.js" || { echo "FAIL: wbgen.js 语法错误"; rm -rf "$TMP"; exit 1; }
-node --check "$TMP/adapter.js" || { echo "FAIL: adapter.js 语法错误"; rm -rf "$TMP"; exit 1; }
+# 线上不一定装 node（实测没有）；sha256 闸门才是主保险，node 只是有则加验。
+if command -v node >/dev/null 2>&1 ; then
+  node --check "$TMP/wbgen.js" || { echo "FAIL: wbgen.js 语法错误"; rm -rf "$TMP"; exit 1; }
+  node --check "$TMP/adapter.js" || { echo "FAIL: adapter.js 语法错误"; rm -rf "$TMP"; exit 1; }
+else
+  echo "  note: node 未安装，跳过 JS 语法检查（sha256 闸门已通过）"
+fi
 
 cp -f "$TMP/index.html" index.html
 cp -f "$TMP/adapter.js" web/adapter.js
