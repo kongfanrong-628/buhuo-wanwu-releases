@@ -6,9 +6,9 @@
 set -u
 SRC_SHA="a0112e9338a55d6cb2dacb847d978ee50a648498"
 ROOT="/www/wwwroot/kbh/kbh-web"
-WANT_INDEX="829090b9aac11f85a8eb28ea01a795beaed2bf3beb818ff9e0ba78bc9977c035"
-WANT_ADAPTER="8a6ca19a303c04ea65cd4099500bc88dd888526a8ae1f40edfcd28e4ffeb6326"
-WANT_WBGEN="982fec92a021939fbb9dee77a6c15d41ac9d97af27d1371641a36cc159f426b5"
+WANT_INDEX="60edf144311ed2d29c3d49efec105c7d5d641ece1dd2fbdd847436f09dfef19c"
+WANT_ADAPTER="8297ef9a69b2bbf5ea37f2a979ca8959f330f0102e8ea56aac56ac183f87fc1b"
+WANT_WBGEN="91ccf0459ffc532b6dc8913709ac20292a5ed8d38c9f460cdc96d98c7f242d6f"
 TMP="/tmp/wf_model_$$"
 mkdir -p "$TMP" || { echo "FAIL: 无法创建 $TMP"; exit 1; }
 
