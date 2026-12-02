@@ -220,7 +220,7 @@
               local_path: marked,
               url: marked,
               prompt: prompt,
-              aigc: { label: "AI 生成", tool: "gpt-image-2", model: "gpt-image-2", created_at: new Date().toISOString() }
+              aigc: { label: "AI 生成", tool: "gpt-image-2.6-sunburst", model: "gpt-image-2.6-sunburst", created_at: new Date().toISOString() }
             });
           });
         });
@@ -384,7 +384,7 @@
             out.push({
               filename: fn,
               local_path: url || marked, url: url || marked, prompt: prompt,
-              aigc: { label: "AI 生成", tool: "gpt-image-2", model: "gpt-image-2",
+              aigc: { label: "AI 生成", tool: "gpt-image-2.6-sunburst", model: "gpt-image-2.6-sunburst",
                       created_at: new Date().toISOString() }
             });
           });

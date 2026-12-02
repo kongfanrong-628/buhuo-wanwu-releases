@@ -90,9 +90,9 @@
     "/api/models": { ok: true, models: [], styles: [] },
     "/api/style-layers": { ok: true, items: [], layers: [] },
     "/api/books": { ok: true, items: [], books: [] },
-    // 生图模型/风格：网页端只走 KG 云端的 gpt-image-2，本地模型列表没有意义。
+    // 生图模型/风格：网页端只走 KG 云端的 gpt-image-2.6-sunburst，本地模型列表没有意义。
     // 不给会连打两个 404，并在「配图」「漫画」面板各挂一条红色失败说明。
-    "/api/image/models": { ok: true, models: [{ id: "gpt-image-2", name: "GPT-Image-2（云端）" }] },
+    "/api/image/models": { ok: true, models: [{ id: "gpt-image-2.6-sunburst", name: "GPT-Image-2.6-Sunburst（云端）" }] },
     "/api/image/styles": {
       ok: true,
       styles: [

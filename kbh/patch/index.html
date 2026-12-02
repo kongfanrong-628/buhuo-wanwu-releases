@@ -6790,7 +6790,7 @@ function plRenderOut(){
   if(!a.html_chars&&!a.draft_chars){box.style.display='none';return;}
   box.style.display='';
   let h='<div style="font-size:.76rem">正文 '+a.draft_chars+' 字 · HTML '+a.html_chars+' 字符 · 配图 '+((a.images||[]).length)+' 张';
-  if((a.images||[]).length)h+='<span style="color:var(--text-muted)">（图片由模型生成：GPT-Image-2 / GeekNow 通道，非程序绘制）</span>';
+  if((a.images||[]).length)h+='<span style="color:var(--text-muted)">（图片由模型生成：GPT-Image-2.6-Sunburst / GeekNow 通道，非程序绘制）</span>';
   h+='</div>';
   h+=plPolishHtml(a.polish);
   h+=plUsageHtml(a.usage);
@@ -11385,8 +11385,8 @@ async function loadImageOptions(){
     if(!r.ok)throw new Error('HTTP '+r.status);
     const models=await r.json();
     const sel=document.getElementById('img-model');
-    const ok=_fillModelSelect(sel,(models&&models.models),'gpt-image-2','GPT-Image-2（兜底）');
-    if(!ok)_modelFailNote(sel,'⚠️ 生图模型列表为空：请在「设置 → 我的授权与密钥 → 生图密钥」添加至少一个模型，或先临时用兜底的 GPT-Image-2');
+    const ok=_fillModelSelect(sel,(models&&models.models),'gpt-image-2.6-sunburst','GPT-Image-2.6-Sunburst（兜底）');
+    if(!ok)_modelFailNote(sel,'⚠️ 生图模型列表为空：请在「设置 → 我的授权与密钥 → 生图密钥」添加至少一个模型，或先临时用兜底的 GPT-Image-2.6-Sunburst');
     if(!ok)console.warn('[loadImageOptions] 模型列表为空：',models);
     if(!State.model&&sel&&sel.options.length)State.model=sel.options[0].value;
     saveState();
@@ -11395,13 +11395,13 @@ async function loadImageOptions(){
   }catch(e){
     // 异常也必须留可见痕迹，不能静默空白
     const sel=document.getElementById('img-model');
-    _fillModelSelect(sel,null,'gpt-image-2','GPT-Image-2（兜底）');
+    _fillModelSelect(sel,null,'gpt-image-2.6-sunburst','GPT-Image-2.6-Sunburst（兜底）');
     /* 🔴 2026-11-12：403 是门禁（未登录云端账号），不是「模型加载失败」。
        旧实现把 HTTP 403 原样拼进提示，用户以为软件坏了。 */
     const _m=String((e&&e.message)||'');
     _modelFailNote(sel, /HTTP 403/.test(_m)
-      ? '⚠️ 生图模型需登录会员站账号后才能读取（已临时挂兜底 GPT-Image-2；出图走云端积分）'
-      : '⚠️ 生图模型加载失败：'+_m+'（已临时挂兜底 GPT-Image-2）');
+      ? '⚠️ 生图模型需登录会员站账号后才能读取（已临时挂兜底 GPT-Image-2.6-Sunburst；出图走云端积分）'
+      : '⚠️ 生图模型加载失败：'+_m+'（已临时挂兜底 GPT-Image-2.6-Sunburst）');
     console.error('加载模型/风格失败',e);
   }
 }
@@ -14350,12 +14350,12 @@ async function loadComicModels(){
     if(!r.ok)throw new Error('HTTP '+r.status);
     const models=await r.json();
     // 空/失败都给兜底 + 可见说明（同 loadImageOptions，别再静默空白）
-    _fillModelSelect(sel,(models&&models.models),'gpt-image-2','GPT-Image-2（兜底）');
+    _fillModelSelect(sel,(models&&models.models),'gpt-image-2.6-sunburst','GPT-Image-2.6-Sunburst（兜底）');
     if(!(models&&models.models&&models.models.length))
-      _modelFailNote(sel,'⚠️ 生图模型列表为空：请在「设置 → 我的授权与密钥 → 生图密钥」添加模型（已挂兜底 GPT-Image-2）');
+      _modelFailNote(sel,'⚠️ 生图模型列表为空：请在「设置 → 我的授权与密钥 → 生图密钥」添加模型（已挂兜底 GPT-Image-2.6-Sunburst）');
   }catch(e){
-    _fillModelSelect(sel,null,'gpt-image-2','GPT-Image-2（兜底）');
-    _modelFailNote(sel,'⚠️ 漫画生图模型加载失败：'+e.message+'（已挂兜底 GPT-Image-2）');
+    _fillModelSelect(sel,null,'gpt-image-2.6-sunburst','GPT-Image-2.6-Sunburst（兜底）');
+    _modelFailNote(sel,'⚠️ 漫画生图模型加载失败：'+e.message+'（已挂兜底 GPT-Image-2.6-Sunburst）');
     console.error('加载漫画生图模型失败',e);
   }
 }
@@ -14823,7 +14823,7 @@ document.getElementById('ip-ai-btn')?.addEventListener('click',async()=>{
     const created=await apiPost('/api/ip/create',{name,description:desc,is_lead:lead});
     const ipId=created?.ip?.id;
     if(!ipId){toast('创建失败','error');return;}
-    const r=await apiPost('/api/ip/'+ipId+'/generate-ref',{model:'gpt-image-2'});
+    const r=await apiPost('/api/ip/'+ipId+'/generate-ref',{model:'gpt-image-2.6-sunburst'});
     document.getElementById('ip-name').value='';document.getElementById('ip-desc').value='';document.getElementById('ip-lead').checked=false;
     await loadComicIps();
     if(r.success){toast('🎨 AI 已生成首张参考图，可直接出漫画');}
@@ -16356,12 +16356,12 @@ async function stLoadImageModels(){
   try{
     const d=await apiGet('/api/image/models');
     const models=(d&&d.models)||[];
-    const ok=_fillModelSelect(sel,models,'gpt-image-2','GPT-Image-2（兜底）');
+    const ok=_fillModelSelect(sel,models,'gpt-image-2.6-sunburst','GPT-Image-2.6-Sunburst（兜底）');
     // 空列表走的是 _fillModelSelect 的兜底分支，必须让用户看见原因
-    if(!(models&&models.length))_modelFailNote(sel,'⚠️ 生图模型列表为空：请到「设置 → 我的授权与密钥 → 生图密钥」添加，或先用兜底 GPT-Image-2');
+    if(!(models&&models.length))_modelFailNote(sel,'⚠️ 生图模型列表为空：请到「设置 → 我的授权与密钥 → 生图密钥」添加，或先用兜底 GPT-Image-2.6-Sunburst');
   }catch(e){
-    _fillModelSelect(sel,null,'gpt-image-2','GPT-Image-2（兜底）');
-    _modelFailNote(sel,'⚠️ 生图模型加载失败：'+e.message+'（已挂兜底 GPT-Image-2）');
+    _fillModelSelect(sel,null,'gpt-image-2.6-sunburst','GPT-Image-2.6-Sunburst（兜底）');
+    _modelFailNote(sel,'⚠️ 生图模型加载失败：'+e.message+'（已挂兜底 GPT-Image-2.6-Sunburst）');
   }
 }
 
