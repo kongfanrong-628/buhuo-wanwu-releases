@@ -1025,7 +1025,13 @@ PUBLIC_STR = {
     "form": 20, "form_confidence": 20, "form_conflict": 20,
 }
 PUBLIC_INT = ("clicks_count", "share_count", "like_count",
-              "comment_count", "watch_count")
+              "comment_count", "watch_count",
+              # 🔴 2026-12-03（胜元：贴图首图显示不全 + 长文被分到贴图）：
+              #   原来白名单漏了封面宽高 → 网页端永远拿不到真实比例 →
+              #   ① 判形态只能靠字数猜（长文贴图互串）
+              #   ② 卡片没法按真实比例出框，无宽高就走固定 4:3，长图被裁。
+              #   桌面端 feed_library 里 coverW/coverH 是全的，只是没投影到公域。
+              "cover_w", "cover_h")
 _PUBLIC_LOCK = threading.RLock()
 
 
@@ -1117,6 +1123,18 @@ def _public_payload():
                 c["source"] = tag
             k = c.get("ori_url") or c.get("item_id")
             if k:
+                if k in by and tag == "公域同步":
+                    # 🔴 2026-12-03（胜元：同一批内容分类反复改还是错）：
+                    #   原来快照无条件覆盖基线 → 云端快照里存的是**旧算法算的 form**，
+                    #   客户端把新算法结果导进基线后，一同步又被旧标签盖回去。
+                    #   「改一次好一次、同步一次坏一次」就是这么来的。
+                    #   现在：分类与封面宽高**以本地基线为准**（本地 v4 算法算的），
+                    #   快照只更新阅读/分享/点赞这些会变的指标。
+                    _old = by[k]
+                    for _fk in ("form", "form_confidence", "form_conflict",
+                                "cover_w", "cover_h"):
+                        if _old.get(_fk) not in (None, "", 0):
+                            c[_fk] = _old[_fk]
                 by[k] = c
 
     try:

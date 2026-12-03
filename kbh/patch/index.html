@@ -18662,32 +18662,23 @@ document.addEventListener('click', async function(e){
     const f=String(x.form||'').trim();
     const body=String(x.content||'').replace(/<[^>]*>/g,'').replace(/\s/g,'');
     const cw=Number(x.coverW||0), ch=Number(x.coverH||0);
-    // ① 漫画最优先：后端判过（带标题词）或「正文≈0 + 竖长整图」直接采信
+    /* ① 漫画最优先：后端判过（带标题词）或「正文≈0 + 竖长整图」直接采信 */
     if(f==='comic') return 'comic';
     if(body.length<=100 && cw>0 && ch/cw>2) return 'comic';
-    // ② 🔴 2026-12-01（胜元：「抓来的首图规格里只有一种规格是公众号封面，其他规格全是贴图」）：
-    //   实测 100 条种子首图逐张量像素 —— 2.34~2.36 一档（55 条，900x382/1280x544/1080x459…）
-    //   就是微信头条封面裁切比例；其余 0.75/1.00/1.50/1.78 四档（45 条）全是贴图，两组零重叠。
-    //   有宽高就按规格硬判，且**覆盖后端旧 form 标签**（云端的 form 可能是旧算法写的，
-    //   11-23~11-30 那批「长文/贴图互串」就是这么留下来的）。
-    if(cw>0&&ch>0){
-      const _fr=cw/ch;
-      return (_fr>=2.25&&_fr<=2.45)?'article':'sticker';
-    }
-    // ③ 没宽高才用后端标签/字数兜底
+    /* 🔴 2026-12-03（胜元：「长文被分到贴图」反复修不好）：
+       网页端原来在这里**用首图比例覆盖后端结论**（非 2.35:1 一律判 sticker）。
+       后端 2026-12-03 已改成「2.35:1 主判据 + 正文≥800 字补救」，两套规则打架，
+       后端改了前端不跟 —— 这就是「改多次还是错」的结构原因。
+       现在：**有后端 form 就只认后端**，前端不再二次判定。 */
     if(f==='article'||f==='sticker') return f;
-    // 漫画兜底：正文≈没有 且 封面是竖长整图（条漫拉到底 h/w 远大于 2）
-    if(body.length<=100 && cw>0 && ch/cw>2) return 'comic';
-    // 🔴 2026-12-01（胜元：「抓来的首图规格里只有一种规格是公众号封面，其他规格全是贴图」）：
-    //   实测 100 条种子首图逐张量像素 —— 2.34~2.36 一档（55 条，900x382/1280x544/1080x459…）
-    //   就是微信头条封面裁切比例；其余 0.75/1.00/1.50/1.78 四档（45 条）全是贴图，两组零重叠。
-    //   有宽高就按规格硬判，不再让字数把贴图抬成长文（这是长文/贴图互串的真因）。
+    /* ② 后端没给（静态种子 / 极老库存）才用首图比例兜底 —— 与后端同一条规格 */
     if(cw>0&&ch>0){
       const _fr=cw/ch;
       return (_fr>=2.25&&_fr<=2.45)?'article':'sticker';
     }
-    if(body.length>=1000) return 'article';
-    if(body.length>0 && body.length<800) return 'sticker';
+    /* ③ 连宽高都没有：字数是最后兜底（阈值与后端 LONG_ARTICLE_RESCUE_WORDS=800 对齐） */
+    if(body.length>=800) return 'article';
+    if(body.length>0) return 'sticker';
     return 'unknown';
   }
   /* 是否「正文没抓到」的残缺条目：上游对条漫/纯公告只回标题+微信自动生成的
