@@ -1,12 +1,12 @@
 {
-  "version": "1.1.10",
-  "url": "https://xn--ihq607bm0qvfs.cn/dl/ai-writer-1.1.10.zip",
-  "sha256": "9bef4974d37b8885d90e31d0cf699067a18d65f2bf9dba52f69b635462879aaf",
-  "size": 252268006,
-  "changelog": "v1.1.10 程序包更新",
+  "version": "1.1.22",
+  "url": "https://xn--ihq607bm0qvfs.cn/dl/ai-writer-1.1.22.zip",
+  "sha256": "38bb978dea402d45c4d08c8fe5b8d43c5279e4e880a9a258407fed6bad732a62",
+  "size": 254246157,
+  "changelog": "1. 新增「忘记密码 / 重置密码」：登录框点「忘记密码？点这里找回」，填注册邮箱/手机号 → 收验证码 → 直接设新密码（桌面端、网页端、手机端三端都有入口）。\n2. 修复「账号已注册」提示语，明确指路到登录框下方的「忘记密码」找回入口。\n3. 新增开机自启后台模式（--background）：不弹窗、只跑后端 + 每日定时抓取，开机若已过 06:00 且今日未抓则立即补抓。\n4. 每日抓取（原创爆款 + 10W+ 全量）以红狐条目级 dataDate 兜底，修复推送时把线上 data_date 清空的缺陷（线上已回填）。\n5. 桌面端未单独登录时，借用发卡管理台的会员态：token 未过期直接用，快过期用其 refresh_token 自动续期并回写发卡台凭据（base64+DPAPI，同格式），保障开机后台定时抓取长期可用。\n6. 新增 POST /api/feed/daily-fetch 手动触发端点（force=true 强制补抓）。",
   "name": "公众号AI工作台",
   "manual_url": "https://pan.baidu.com/netdisk/share?surl=4OInqWfrM5LfvasEfLIMAQ&pwd=4v6z",
   "pwd": "4v6z",
-  "filename": "ai-writer-1.1.10.zip",
+  "filename": "ai-writer-1.1.22.zip",
   "folder": "AI项目 → 万物写作工坊"
 }
