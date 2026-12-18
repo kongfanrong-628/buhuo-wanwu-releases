@@ -1,12 +1,12 @@
 {
-  "version": "1.1.23",
-  "url": "https://xn--ihq607bm0qvfs.cn/dl/ai-writer-1.1.23.zip",
-  "sha256": "d002fea4f20430120aee231fb558b050c6994943f8d9ff995b2cc33a594e6a40",
-  "size": 254705273,
-  "changelog": "手机端热点卡「查看 / 创作」统一等大同样式；热点长文点「创作」默认直进 AI 拆解（可回看原文）；三端热点计数改为服务端唯一出数、三端显示同一组数字；桌面/网页端同步 1.1.23 前端修复。",
+  "version": "1.1.24",
+  "url": "https://xn--ihq607bm0qvfs.cn/dl/ai-writer-1.1.24.zip",
+  "sha256": "e5d3568b517f0b53b32d3c8a6b77609eeeaf29330e7d017c21031b2b3e558015",
+  "size": 255347717,
+  "changelog": "1. 热点广场「新日期在前」：贴图瀑布流改为按行轮流分列，第一排就是最新日期，解决日期跳序问题（桌面/网页端）。手机端本来就是新日期在前，未改动。\n2. 手动入库链接的日期统一用「写入当天」，真实发布时间仍在详情里显示；此前 46 条旧链接已批量校正。\n3. 公网数据同步增加进程互斥保护，避免同时同步时打包文件损坏。\n4. 热点广场自动隐藏没有封面的条目，展示更干净。",
   "name": "公众号AI工作台",
   "manual_url": "https://pan.baidu.com/netdisk/share?surl=4OInqWfrM5LfvasEfLIMAQ&pwd=4v6z",
   "pwd": "4v6z",
-  "filename": "ai-writer-1.1.23.zip",
+  "filename": "ai-writer-1.1.24.zip",
   "folder": "AI项目 → 万物写作工坊"
 }
